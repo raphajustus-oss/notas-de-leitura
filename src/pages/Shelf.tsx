@@ -67,6 +67,7 @@ function sections(books: BookWithStats[], subjects: Map<string, string> | null) 
 type Order = 'recent' | 'title' | 'author'
 type ReadFilter = 'all' | 'read' | 'unread'
 const ORDER_KEY = 'notas-de-leitura:ordem'
+const BY_SUBJECT_KEY = 'notas-de-leitura:por-tema'
 
 function savedOrder(): Order {
   const saved = localStorage.getItem(ORDER_KEY)
@@ -93,6 +94,8 @@ export default function Shelf() {
   const [order, setOrder] = useState(savedOrder)
   const [readFilter, setReadFilter] = useState<ReadFilter>('all')
   const [pending, setPending] = useState(pendingNotes)
+  // O padrão é uma estante só; a divisão por tema é escolha da pessoa e fica lembrada no aparelho.
+  const [bySubject, setBySubject] = useState(() => localStorage.getItem(BY_SUBJECT_KEY) === '1')
   // null: ainda carregando, ou os temas não estão disponíveis; a estante funciona sem eles.
   const [subjects, setSubjects] = useState<Map<string, string> | null>(null)
 
@@ -131,6 +134,12 @@ export default function Shelf() {
   }
 
   const shown = books ? arrange(books, order, readFilter, reading?.finished) : []
+  const hasSubjects = !!subjects && !!books?.some((b) => subjects.has(b.id))
+
+  function toggleBySubject() {
+    localStorage.setItem(BY_SUBJECT_KEY, bySubject ? '0' : '1')
+    setBySubject(!bySubject)
+  }
 
   return (
     <>
@@ -215,7 +224,7 @@ export default function Shelf() {
             </div>
             {shown.length === 0 && <p className="notice">Nenhum livro com esse filtro.</p>}
             <nav className="shelf" aria-label="Livros">
-              {sections(shown, subjects).map((section) => (
+              {sections(shown, bySubject ? subjects : null).map((section) => (
                 <section key={section.name ?? ''} className="shelf">
                   {section.name && (
                     <h2 className="shelf-subject">
@@ -246,6 +255,11 @@ export default function Shelf() {
                 </section>
               ))}
             </nav>
+            {hasSubjects && (
+              <button type="button" className="link-button" aria-pressed={bySubject} onClick={toggleBySubject}>
+                {bySubject ? 'Ver todos juntos' : 'Ver por tema'}
+              </button>
+            )}
             <Link to={`/livros/${books[0].id}`} className="reading">
               <small>Última leitura</small>
               <strong>{books[0].title}</strong>
