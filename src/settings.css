@@ -154,3 +154,71 @@
   min-height: 40px;
   padding: 4px 10px;
 }
+
+/* Estante: lombadas menores e mais finas, com o título em até duas linhas.
+   O prefixo .shelf faz estas regras valerem sobre as do tema, que é carregado depois. */
+.shelf .shelf-row {
+  gap: 3px;
+  height: 172px;
+  padding: 0 10px;
+}
+
+.shelf .spine {
+  max-width: 42px;
+  padding: 15px 0;
+  border-radius: 2px 2px 0 0;
+  box-shadow:
+    inset -5px 0 8px rgb(0 0 0 / 0.3),
+    inset 2px 0 3px rgb(255 255 255 / 0.16),
+    0 -1px 0 rgb(255 255 255 / 0.12);
+}
+
+.shelf .spine::before,
+.shelf .spine::after {
+  height: 1px;
+  opacity: 0.55;
+}
+
+.shelf .spine::before {
+  top: 9px;
+}
+
+.shelf .spine::after {
+  bottom: 9px;
+}
+
+.shelf .spine span {
+  max-width: 2.4em;
+  white-space: normal;
+  text-overflow: clip;
+  font-size: 0.72rem;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-align: center;
+}
+
+.shelf .spine-current i {
+  top: -5px;
+  right: 5px;
+  width: 7px;
+  height: 22px;
+}
+
+.shelf .plank {
+  height: 9px;
+  box-shadow: 0 6px 9px rgb(0 0 0 / 0.18);
+}
+
+@media (min-width: 600px) {
+  .shelf .shelf-row {
+    height: 200px;
+  }
+
+  .shelf .spine {
+    max-width: 50px;
+  }
+
+  .shelf .spine span {
+    font-size: 0.78rem;
+  }
+}
