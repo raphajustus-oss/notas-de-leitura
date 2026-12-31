@@ -21,8 +21,9 @@ export interface DataStore {
 
   listNotes(bookId: string): Promise<NoteWithTags[]>
   getNote(id: string): Promise<NoteWithTags | null>
-  createNote(note: NewNote): Promise<NoteWithTags>
-  updateNote(id: string, changes: NoteChanges): Promise<NoteWithTags>
+  // Gravar não devolve a nota: a tela seguinte carrega a lista, e reler aqui só atrasaria o salvamento.
+  createNote(note: NewNote): Promise<void>
+  updateNote(id: string, changes: NoteChanges): Promise<void>
   deleteNote(id: string): Promise<void>
 
   listTags(): Promise<TagWithCount[]>

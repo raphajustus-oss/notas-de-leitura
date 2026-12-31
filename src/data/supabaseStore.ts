@@ -39,12 +39,6 @@ export function createSupabaseStore(db: SupabaseClient): DataStore {
     return row ? toNoteWithTags(row as unknown as NoteRow) : null
   }
 
-  async function requireNote(id: string): Promise<NoteWithTags> {
-    const note = await getNote(id)
-    if (!note) throw new Error('Nota não encontrada.')
-    return note
-  }
-
   return {
     async listBooks() {
       const rows = check(
@@ -95,55 +89,65 @@ export function createSupabaseStore(db: SupabaseClient): DataStore {
     getNote,
 
     async createNote(input: NewNote) {
-      const inserted = check(
-        await db
-          .from('notes')
-          .insert({
-            ...(input.id ? { id: input.id } : {}),
-            book_id: input.book_id,
-            type: input.type,
-            content: input.content.trim(),
-            comment: input.comment?.trim() || null,
-            page: input.page ?? null,
-            location: input.location ?? null,
-            chapter: input.chapter ?? null,
-            photo_path: input.photo_path ?? null,
-            origin: input.origin ?? 'manual',
-          })
-          .select('id')
-          .single(),
-      ) as { id: string }
+      // O id vem pronto da tela, então não é preciso ler a nota de volta.
+      const id = input.id ?? crypto.randomUUID()
+      check(
+        await db.from('notes').insert({
+          id,
+          book_id: input.book_id,
+          type: input.type,
+          content: input.content.trim(),
+          comment: input.comment?.trim() || null,
+          page: input.page ?? null,
+          location: input.location ?? null,
+          chapter: input.chapter ?? null,
+          photo_path: input.photo_path ?? null,
+          origin: input.origin ?? 'manual',
+        }),
+      )
 
       const names = (input.tagNames ?? []).map((n) => n.trim()).filter(Boolean)
       if (names.length > 0) {
-        check(await db.rpc('add_note_tags', { p_note_id: inserted.id, p_names: names }))
+        check(await db.rpc('add_note_tags', { p_note_id: id, p_names: names }))
       }
-      return requireNote(inserted.id)
     },
 
     async updateNote(id, changes) {
       const { tagNames, ...fields } = changes
       if (fields.content !== undefined) fields.content = fields.content.trim()
       if (fields.comment !== undefined) fields.comment = fields.comment?.trim() || null
-      if (Object.keys(fields).length > 0) {
-        check(await db.from('notes').update(fields).eq('id', id))
-      }
 
-      if (tagNames) {
+      // A gravação dos campos e a leitura das tags atuais vão ao mesmo tempo.
+      const [, current] = await Promise.all([
+        Object.keys(fields).length > 0
+          ? db.from('notes').update(fields).eq('id', id).then(check)
+          : null,
+        tagNames
+          ? db
+              .from('note_tags')
+              .select(`tags(${TAG_COLUMNS})`)
+              .eq('note_id', id)
+              .then((result) =>
+                (check(result) as unknown as { tags: Tag | null }[])
+                  .map((row) => row.tags)
+                  .filter((t): t is Tag => t !== null),
+              )
+          : null,
+      ])
+
+      if (tagNames && current) {
         // Tira só as tags que saíram e acrescenta só as novas: as que ficam mantêm a origem (IA ou manual).
-        const current = (await requireNote(id)).tags
         const wanted = new Set(tagNames.map(normalize).filter(Boolean))
         const removed = current.filter((t) => !wanted.has(normalize(t.name))).map((t) => t.id)
-        if (removed.length > 0) {
-          check(await db.from('note_tags').delete().eq('note_id', id).in('tag_id', removed))
-        }
         const kept = new Set(current.map((t) => normalize(t.name)))
         const added = tagNames.map((n) => n.trim()).filter((n) => n && !kept.has(normalize(n)))
-        if (added.length > 0) {
-          check(await db.rpc('add_note_tags', { p_note_id: id, p_names: added }))
-        }
+        await Promise.all([
+          removed.length > 0
+            ? db.from('note_tags').delete().eq('note_id', id).in('tag_id', removed).then(check)
+            : null,
+          added.length > 0 ? db.rpc('add_note_tags', { p_note_id: id, p_names: added }).then(check) : null,
+        ])
       }
-      return requireNote(id)
     },
 
     async deleteNote(id) {

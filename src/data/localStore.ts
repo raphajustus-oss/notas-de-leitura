@@ -147,7 +147,6 @@ export const localStore: DataStore = {
     db.notes.push(note)
     setTags(db, note.id, input.tagNames ?? [])
     save(db)
-    return withTags(db, note)
   },
 
   async updateNote(id, changes) {
@@ -160,7 +159,6 @@ export const localStore: DataStore = {
     if (fields.comment !== undefined) note.comment = fields.comment?.trim() || null
     if (tagNames) setTags(db, id, tagNames)
     save(db)
-    return withTags(db, note)
   },
 
   async deleteNote(id) {
