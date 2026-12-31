@@ -4,6 +4,7 @@ import Header from '../components/Header'
 import ReadingGoal from '../components/ReadingGoal'
 import { store, type BookWithStats } from '../data'
 import { getReading, type Reading } from '../data/goal'
+import { OUTBOX_EVENT, pendingNotes, syncOutbox } from '../data/outbox'
 import { listSubjects } from '../data/subjects'
 import '../theme.css'
 import '../goal.css'
@@ -63,9 +64,35 @@ function sections(books: BookWithStats[], subjects: Map<string, string> | null) 
   return out
 }
 
+type Order = 'recent' | 'title' | 'author'
+type ReadFilter = 'all' | 'read' | 'unread'
+const ORDER_KEY = 'notas-de-leitura:ordem'
+
+function savedOrder(): Order {
+  const saved = localStorage.getItem(ORDER_KEY)
+  return saved === 'title' || saved === 'author' ? saved : 'recent'
+}
+
+// Ordena pelo sobrenome do primeiro autor; livros sem autor vão para o fim.
+function authorKey(book: BookWithStats) {
+  return book.authors[0]?.trim().split(/\s+/).pop() ?? '\uffff'
+}
+
+function arrange(books: BookWithStats[], order: Order, filter: ReadFilter, finished?: Map<string, string>) {
+  const list = books.filter((b) => filter === 'all' || !finished || finished.has(b.id) === (filter === 'read'))
+  if (order === 'title') return list.sort((a, b) => a.title.localeCompare(b.title, 'pt'))
+  if (order === 'author') {
+    return list.sort((a, b) => authorKey(a).localeCompare(authorKey(b), 'pt') || a.title.localeCompare(b.title, 'pt'))
+  }
+  return list
+}
+
 export default function Shelf() {
   const [books, setBooks] = useState<BookWithStats[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [order, setOrder] = useState(savedOrder)
+  const [readFilter, setReadFilter] = useState<ReadFilter>('all')
+  const [pending, setPending] = useState(pendingNotes)
   // null: ainda carregando, ou os temas não estão disponíveis; a estante funciona sem eles.
   const [subjects, setSubjects] = useState<Map<string, string> | null>(null)
 
@@ -89,6 +116,20 @@ export default function Shelf() {
       .then(setSubjects)
       .catch(() => setSubjects(null))
   }, [loadReading])
+
+  // Notas escritas sem conexão: o aviso some sozinho quando elas são enviadas.
+  useEffect(() => {
+    const update = () => setPending(pendingNotes())
+    window.addEventListener(OUTBOX_EVENT, update)
+    return () => window.removeEventListener(OUTBOX_EVENT, update)
+  }, [])
+
+  // Uma nota enviada muda a contagem da estante.
+  async function sendPending() {
+    if ((await syncOutbox()) > 0) store.listBooks().then(setBooks)
+  }
+
+  const shown = books ? arrange(books, order, readFilter, reading?.finished) : []
 
   return (
     <>
@@ -120,6 +161,15 @@ export default function Shelf() {
             Não foi possível carregar a estante. Verifique a conexão e recarregue a página.
           </p>
         )}
+        {pending > 0 && (
+          <p className="notice shelf-pending" role="status">
+            {pending === 1 ? '1 nota guardada neste aparelho' : `${pending} notas guardadas neste aparelho`}, aguardando
+            conexão.
+            <button type="button" className="link-button" onClick={sendPending}>
+              Enviar agora
+            </button>
+          </p>
+        )}
         {books?.length === 0 && (
           <div className="empty">
             <p>Sua estante está vazia.</p>
@@ -135,8 +185,36 @@ export default function Shelf() {
               {books.length === 1 ? '1 livro' : `${books.length} livros`} ·{' '}
               {noteCount(books.reduce((sum, b) => sum + b.note_count, 0)).toLowerCase()}
             </p>
+            <div className="shelf-controls">
+              <label>
+                Ordenar
+                <select
+                  value={order}
+                  onChange={(e) => {
+                    const next = e.target.value as Order
+                    localStorage.setItem(ORDER_KEY, next)
+                    setOrder(next)
+                  }}
+                >
+                  <option value="recent">Último uso</option>
+                  <option value="title">Título</option>
+                  <option value="author">Autor</option>
+                </select>
+              </label>
+              {reading && reading.finished.size > 0 && (
+                <label>
+                  Mostrar
+                  <select value={readFilter} onChange={(e) => setReadFilter(e.target.value as ReadFilter)}>
+                    <option value="all">Todos</option>
+                    <option value="read">Lidos</option>
+                    <option value="unread">Não lidos</option>
+                  </select>
+                </label>
+              )}
+            </div>
+            {shown.length === 0 && <p className="notice">Nenhum livro com esse filtro.</p>}
             <nav className="shelf" aria-label="Livros">
-              {sections(books, subjects).map((section) => (
+              {sections(shown, subjects).map((section) => (
                 <section key={section.name ?? ''} className="shelf">
                   {section.name && (
                     <h2 className="shelf-subject">

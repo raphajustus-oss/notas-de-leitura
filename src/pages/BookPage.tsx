@@ -5,6 +5,7 @@ import FinishedControl from '../components/FinishedControl'
 import Header from '../components/Header'
 import NotePhoto from '../components/NotePhoto'
 import SubjectControl from '../components/SubjectControl'
+import { removeCover } from '../data/covers'
 import { removePhotos } from '../data/photos'
 import { store, type Book, type NoteType, type NoteWithTags } from '../data'
 import '../words.css'
@@ -30,13 +31,33 @@ export default function BookPage() {
   const [notes, setNotes] = useState<NoteWithTags[]>([])
   const [typeFilter, setTypeFilter] = useState<NoteType | null>(null)
   const [tagFilter, setTagFilter] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [offline, setOffline] = useState(false)
 
   const reload = useCallback(() => {
-    store.getBook(id).then(setBook)
-    store.listNotes(id).then(setNotes)
+    Promise.all([store.getBook(id), store.listNotes(id)])
+      .then(([nextBook, nextNotes]) => {
+        setOffline(false)
+        setBook(nextBook)
+        setNotes(nextNotes)
+      })
+      .catch(() => setOffline(true))
   }, [id])
 
   useEffect(reload, [reload])
+
+  if (offline && !book) {
+    return (
+      <>
+        <Header title="Livro" back />
+        <main>
+          <p className="notice error" role="alert">
+            Não foi possível carregar o livro. Verifique a conexão e tente de novo.
+          </p>
+        </main>
+      </>
+    )
+  }
 
   if (book === undefined) return null
 
@@ -68,8 +89,13 @@ export default function BookPage() {
 
   async function removeNote(note: NoteWithTags) {
     if (!confirm('Excluir esta nota?')) return
-    await store.deleteNote(note.id)
-    await removePhotos([note.photo_path])
+    setError(null)
+    try {
+      await store.deleteNote(note.id)
+    } catch {
+      return setError('Não foi possível excluir a nota. Verifique a conexão e tente de novo.')
+    }
+    await removePhotos([note.photo_path]).catch(() => {})
     reload()
   }
 
@@ -79,8 +105,14 @@ export default function BookPage() {
         ? `Excluir "${book!.title}" e as ${notes.length} nota(s) dele?`
         : `Excluir "${book!.title}"?`
     if (!confirm(warning)) return
-    await store.deleteBook(book!.id)
-    await removePhotos(notes.map((n) => n.photo_path))
+    setError(null)
+    try {
+      await store.deleteBook(book!.id)
+    } catch {
+      return setError('Não foi possível excluir o livro. Verifique a conexão e tente de novo.')
+    }
+    await removePhotos(notes.map((n) => n.photo_path)).catch(() => {})
+    await removeCover(book!.cover_url)
     navigate('/', { replace: true })
   }
 
@@ -160,6 +192,12 @@ export default function BookPage() {
 
         {notes.length > 0 && visible.length === 0 && (
           <p className="notice">Nenhuma nota com esses filtros.</p>
+        )}
+
+        {error && (
+          <p className="notice error" role="alert">
+            {error}
+          </p>
         )}
 
         <ul className="note-list">
