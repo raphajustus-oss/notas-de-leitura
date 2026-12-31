@@ -5,6 +5,7 @@ import ScanText from '../components/ScanText'
 import PhotoField, { type PhotoFieldHandle } from '../components/PhotoField'
 import TagInput from '../components/TagInput'
 import { store, type BookWithStats, type NoteType, type TagWithCount } from '../data'
+import { isOffline, queueNote } from '../data/outbox'
 import { savePhoto } from '../data/photos'
 import { resizeImage } from '../lib/image'
 
@@ -32,8 +33,9 @@ export default function NewNote() {
   const photoField = useRef<PhotoFieldHandle>(null)
 
   useEffect(() => {
-    store.listTags().then(setExistingTags)
-    store.listBooks().then(async (list) => {
+    // Sem conexão e sem nada guardado, as sugestões de tag só não aparecem.
+    store.listTags().then(setExistingTags, () => {})
+    const loading = store.listBooks().then(async (list) => {
       setBooks(list)
       if (editingId) {
         const note = await store.getNote(editingId)
@@ -52,6 +54,7 @@ export default function NewNote() {
         setBookId(list.find((b) => b.id === wanted)?.id ?? list[0]?.id ?? '')
       }
     })
+    loading.catch(() => setError('Não foi possível carregar os livros. Verifique a conexão.'))
   }, [editingId, params])
 
   function choosePhotoType() {
@@ -70,6 +73,20 @@ export default function NewNote() {
     setError(null)
     const parsedPage = parseInt(page, 10)
     const noteId = editingId ?? crypto.randomUUID()
+    const textNote = {
+      id: noteId,
+      book_id: bookId,
+      type,
+      content,
+      comment: type === 'quote' ? comment : null,
+      page: Number.isNaN(parsedPage) ? null : parsedPage,
+      tagNames: tags,
+    }
+    // Sem rede no aparelho, a nota nova de texto vai direto para a fila, sem esperar a tentativa falhar.
+    if (!editingId && type !== 'photo' && !navigator.onLine) {
+      queueNote(textNote)
+      return navigate('/', { replace: true })
+    }
     try {
       // A foto sobe antes: se o envio falhar, nenhuma nota fica gravada sem imagem.
       const photoPath = photo ? await savePhoto(noteId, await resizeImage(photo)) : savedPhotoPath
@@ -85,7 +102,12 @@ export default function NewNote() {
       if (editingId) await store.updateNote(editingId, fields)
       else await store.createNote({ id: noteId, ...fields })
       navigate(`/livros/${bookId}`, { replace: true })
-    } catch {
+    } catch (failure) {
+      // Sem conexão, a nota nova de texto fica guardada no aparelho e segue quando a conexão voltar.
+      if (!editingId && type !== 'photo' && isOffline(failure)) {
+        queueNote(textNote)
+        return navigate('/', { replace: true })
+      }
       // O que foi digitado continua na tela para a pessoa tentar de novo.
       setError('Não foi possível salvar. Verifique a conexão e tente de novo.')
       setSaving(false)
