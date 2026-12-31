@@ -3,23 +3,16 @@ import { Link } from 'react-router-dom'
 import Header from '../components/Header'
 import ReadingGoal from '../components/ReadingGoal'
 import { store, type BookWithStats } from '../data'
-import { downloadBackup } from '../data/backup'
 import { getReading, type Reading } from '../data/goal'
-import { supabase } from '../lib/supabase'
-import { getTheme, setTheme, type Theme } from '../lib/theme'
+import { listSubjects } from '../data/subjects'
 import '../theme.css'
 import '../goal.css'
+import '../settings.css'
 
 function noteCount(n: number) {
   if (n === 0) return 'Sem notas'
   return n === 1 ? '1 nota' : `${n} notas`
 }
-
-const THEMES: [Theme, string][] = [
-  ['light', 'Claro'],
-  ['dark', 'Escuro'],
-  ['auto', 'Automático'],
-]
 
 // Lombadas: a cor e a altura saem do título, então cada livro tem sempre a mesma aparência.
 const SPINE_COLORS: [string, string][] = [
@@ -52,10 +45,29 @@ function rows<T>(items: T[], size: number): T[][] {
   return out
 }
 
+// Com temas definidos, a estante se divide em uma seção por tema, em ordem alfabética;
+// os livros sem tema ficam no fim. Sem nenhum tema, é uma seção só, sem título.
+function sections(books: BookWithStats[], subjects: Map<string, string> | null) {
+  if (!subjects || !books.some((b) => subjects.has(b.id))) return [{ name: null, books }]
+  const groups = new Map<string, BookWithStats[]>()
+  const rest: BookWithStats[] = []
+  for (const book of books) {
+    const subject = subjects.get(book.id)
+    if (!subject) rest.push(book)
+    else groups.set(subject, [...(groups.get(subject) ?? []), book])
+  }
+  const out: { name: string | null; books: BookWithStats[] }[] = [...groups.entries()]
+    .sort(([a], [b]) => a.localeCompare(b, 'pt'))
+    .map(([name, list]) => ({ name, books: list }))
+  if (rest.length > 0) out.push({ name: 'Sem tema', books: rest })
+  return out
+}
+
 export default function Shelf() {
   const [books, setBooks] = useState<BookWithStats[] | null>(null)
   const [failed, setFailed] = useState(false)
-  const [theme, setThemeChoice] = useState(getTheme)
+  // null: ainda carregando, ou os temas não estão disponíveis; a estante funciona sem eles.
+  const [subjects, setSubjects] = useState<Map<string, string> | null>(null)
 
   // null: ainda carregando, ou a meta não está disponível; a estante funciona sem ela.
   const [reading, setReading] = useState<Reading | null>(null)
@@ -73,6 +85,9 @@ export default function Shelf() {
       .then(setBooks)
       .catch(() => setFailed(true))
     loadReading()
+    listSubjects()
+      .then(setSubjects)
+      .catch(() => setSubjects(null))
   }, [loadReading])
 
   return (
@@ -85,6 +100,12 @@ export default function Shelf() {
               <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
                 <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2.2" />
                 <path d="M16 16l4.5 4.5" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+              </svg>
+            </Link>
+            <Link to="/configuracoes" className="icon-button plain" aria-label="Configurações">
+              <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
               </svg>
             </Link>
             <Link to="/livros/novo" className="button button-quiet">
@@ -115,25 +136,35 @@ export default function Shelf() {
               {noteCount(books.reduce((sum, b) => sum + b.note_count, 0)).toLowerCase()}
             </p>
             <nav className="shelf" aria-label="Livros">
-              {rows(books, SPINES_PER_ROW).map((row, r) => (
-                <div key={r}>
-                  <div className="shelf-row">
-                    {row.map((book, i) => (
-                      <Link
-                        key={book.id}
-                        to={`/livros/${book.id}`}
-                        className={`spine ${r === 0 && i === 0 ? 'spine-current' : ''} ${reading?.finished.has(book.id) ? 'spine-read' : ''}`}
-                        style={spineStyle(book.title)}
-                        aria-label={`${book.title}, ${noteCount(book.note_count).toLowerCase()}${reading?.finished.has(book.id) ? ', lido' : ''}`}
-                      >
-                        <span>{book.title}</span>
-                        <i aria-hidden="true" />
-                        <b aria-hidden="true" />
-                      </Link>
-                    ))}
-                  </div>
-                  <div className="plank" />
-                </div>
+              {sections(books, subjects).map((section) => (
+                <section key={section.name ?? ''} className="shelf">
+                  {section.name && (
+                    <h2 className="shelf-subject">
+                      {section.name}
+                      <small>{section.books.length}</small>
+                    </h2>
+                  )}
+                  {rows(section.books, SPINES_PER_ROW).map((row, r) => (
+                    <div key={r}>
+                      <div className="shelf-row">
+                        {row.map((book) => (
+                          <Link
+                            key={book.id}
+                            to={`/livros/${book.id}`}
+                            className={`spine ${book.id === books[0].id ? 'spine-current' : ''} ${reading?.finished.has(book.id) ? 'spine-read' : ''}`}
+                            style={spineStyle(book.title)}
+                            aria-label={`${book.title}, ${noteCount(book.note_count).toLowerCase()}${reading?.finished.has(book.id) ? ', lido' : ''}`}
+                          >
+                            <span>{book.title}</span>
+                            <i aria-hidden="true" />
+                            <b aria-hidden="true" />
+                          </Link>
+                        ))}
+                      </div>
+                      <div className="plank" />
+                    </div>
+                  ))}
+                </section>
               ))}
             </nav>
             <Link to={`/livros/${books[0].id}`} className="reading">
@@ -144,47 +175,13 @@ export default function Shelf() {
             </Link>
           </>
         )}
-        <div className="theme-choice">
-          <span id="theme-label">Tema</span>
-          <div className="segmented" role="radiogroup" aria-labelledby="theme-label">
-            {THEMES.map(([value, label]) => (
-              <button
-                key={value}
-                type="button"
-                role="radio"
-                aria-checked={theme === value}
-                aria-selected={theme === value}
-                onClick={() => {
-                  setTheme(value)
-                  setThemeChoice(value)
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-        <div className="shelf-actions">
-          {books && books.length > 0 && (
+        {books && books.length > 0 && (
+          <div className="shelf-actions">
             <Link to="/palavras" className="link-button">
               Glossário
             </Link>
-          )}
-          {books && books.length > 0 && (
-            <button
-              type="button"
-              className="link-button"
-              onClick={() => downloadBackup().catch(() => alert('Não foi possível gerar o backup.'))}
-            >
-              Baixar backup
-            </button>
-          )}
-          {supabase && (
-            <button type="button" className="link-button" onClick={() => supabase?.auth.signOut()}>
-              Sair
-            </button>
-          )}
-        </div>
+          </div>
+        )}
       </main>
     </>
   )

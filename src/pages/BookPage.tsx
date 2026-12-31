@@ -4,10 +4,12 @@ import Cover from '../components/Cover'
 import FinishedControl from '../components/FinishedControl'
 import Header from '../components/Header'
 import NotePhoto from '../components/NotePhoto'
+import SubjectControl from '../components/SubjectControl'
 import { removePhotos } from '../data/photos'
 import { store, type Book, type NoteType, type NoteWithTags } from '../data'
 import '../words.css'
 import '../goal.css'
+import '../settings.css'
 
 const TYPE_LABEL: Record<NoteType, string> = {
   quote: 'Citações',
@@ -104,6 +106,7 @@ export default function BookPage() {
           </div>
         </section>
         <FinishedControl bookId={book.id} />
+        <SubjectControl bookId={book.id} />
         <nav className="book-tabs" aria-label="Seções do livro">
           <span aria-current="page">Notas</span>
           <Link to={`/livros/${book.id}/palavras`} replace>
