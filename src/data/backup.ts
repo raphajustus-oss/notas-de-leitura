@@ -1,9 +1,12 @@
 import { store } from './index'
+import { listWords } from './words'
 
-// Baixa todos os dados em um arquivo JSON: livros, com as notas e as tags de cada um.
+// Baixa todos os dados em um arquivo JSON: livros, com as notas, as tags e as palavras de cada um.
 // As fotos não entram no arquivo; fica só o caminho de cada uma.
 export async function downloadBackup(): Promise<void> {
   const books = await store.listBooks()
+  // Se o glossário não puder ser lido, o backup sai mesmo assim, sem as palavras.
+  const words = await listWords().catch(() => [])
   const data = {
     exported_at: new Date().toISOString(),
     books: await Promise.all(
@@ -13,6 +16,9 @@ export async function downloadBackup(): Promise<void> {
           ...note,
           tags: tags.map((t) => t.name),
         })),
+        words: words
+          .filter((w) => w.book_id === book.id)
+          .map(({ book_id: _book, ...word }) => word),
       })),
     ),
   }

@@ -1,0 +1,89 @@
+/* Glossário */
+.book-tabs {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  font-variant: small-caps;
+  letter-spacing: 0.12em;
+}
+
+.book-tabs a,
+.book-tabs span {
+  padding: 4px 2px;
+  color: var(--muted);
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+}
+
+.book-tabs [aria-current='page'] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.word-list {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Verbete de dicionário: o termo em destaque e o significado em seguida. */
+.word-entry {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.word-entry strong {
+  margin-right: 0.35em;
+  color: var(--accent);
+  font-size: 1.2rem;
+  font-style: italic;
+  font-weight: 400;
+}
+
+.word-context {
+  margin: 6px 0 0;
+  padding-left: 12px;
+  border-left: 2px solid var(--line);
+  color: var(--muted);
+  font-style: italic;
+}
+
+.word .note-meta {
+  margin-top: 6px;
+}
+
+.word-form {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+}
+
+.word-form .photo-actions {
+  margin-top: 4px;
+}
+
+/* Palavras nos resultados da busca */
+.search-words {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.search-words h2 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.search-words a {
+  color: inherit;
+  text-decoration: none;
+}

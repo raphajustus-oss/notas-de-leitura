@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import Header from '../components/Header'
 import { searchNotes, type SearchHit } from '../data/search'
+import { searchWords, type Word } from '../data/words'
 import { highlight } from '../lib/highlight'
 import '../search.css'
+import '../words.css'
 
 const DEBOUNCE_MS = 300
 
@@ -38,7 +40,7 @@ export default function Search() {
   // A consulta fica no endereço: voltar de um livro traz a busca de volta.
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
-  const [result, setResult] = useState<{ query: string; hits: SearchHit[] } | null>(null)
+  const [result, setResult] = useState<{ query: string; hits: SearchHit[]; words: Word[] } | null>(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
@@ -46,10 +48,11 @@ export default function Search() {
     if (!q) return
     let cancelled = false
     const timer = setTimeout(() => {
-      searchNotes(q)
-        .then((hits) => {
+      // Uma falha na busca de palavras não derruba a busca nas notas.
+      Promise.all([searchNotes(q), searchWords(q).catch(() => [])])
+        .then(([hits, words]) => {
           if (cancelled) return
-          setResult({ query: q, hits })
+          setResult({ query: q, hits, words })
           setFailed(false)
         })
         .catch(() => {
@@ -65,6 +68,7 @@ export default function Search() {
   const trimmed = query.trim()
   // Só mostra resultados da consulta atual; os de uma consulta anterior somem ao digitar.
   const hits = trimmed && result?.query === trimmed ? result.hits : null
+  const words = hits ? (result?.words ?? []) : []
   const groups = hits ? groupByBook(hits) : []
 
   return (
@@ -75,7 +79,7 @@ export default function Search() {
           type="search"
           value={query}
           onChange={(e) => setParams(e.target.value ? { q: e.target.value } : {}, { replace: true })}
-          placeholder="Título, autor, trecho ou tag"
+          placeholder="Título, autor, trecho, tag ou palavra"
           aria-label="Buscar nas notas"
           autoFocus
           enterKeyHint="search"
@@ -87,7 +91,23 @@ export default function Search() {
           </p>
         )}
 
-        {hits && hits.length === 0 && <p className="notice">Nenhuma nota encontrada.</p>}
+        {hits && hits.length === 0 && words.length === 0 && (
+          <p className="notice">Nenhuma nota encontrada.</p>
+        )}
+
+        {words.length > 0 && (
+          <section className="search-words">
+            <h2>Palavras</h2>
+            {words.map((word) => (
+              <Link key={word.id} to={`/livros/${word.book_id}/palavras`}>
+                <p className="word-entry">
+                  <strong>{word.term}</strong>
+                  {word.meaning}
+                </p>
+              </Link>
+            ))}
+          </section>
+        )}
 
         {groups.map((group) => (
           <section key={group.book_id} className="search-group">

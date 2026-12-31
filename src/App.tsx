@@ -10,11 +10,13 @@ import Login from './pages/Login'
 import NewNote from './pages/NewNote'
 import Search from './pages/Search'
 import Shelf from './pages/Shelf'
+import Words from './pages/Words'
 
 function NewNoteButton() {
   const location = useLocation()
   const bookMatch = useMatch('/livros/:id')
-  if (location.pathname.startsWith('/notas/')) return null
+  // As telas de nota e de palavras têm o próprio botão de salvar ou criar.
+  if (location.pathname.startsWith('/notas/') || location.pathname.endsWith('/palavras')) return null
   // Dentro de um livro, a nova nota já abre com ele selecionado.
   const bookId = bookMatch && bookMatch.params.id !== 'novo' ? bookMatch.params.id : null
   const to = bookId ? `/notas/nova?livro=${bookId}` : '/notas/nova'
@@ -62,6 +64,8 @@ export default function App() {
         <Route path="/livros/:id/editar" element={<EditBook />} />
         <Route path="/notas/nova" element={<NewNote />} />
         <Route path="/notas/:id/editar" element={<NewNote />} />
+        <Route path="/livros/:id/palavras" element={<Words />} />
+        <Route path="/palavras" element={<Words />} />
         <Route path="/busca" element={<Search />} />
         <Route path="*" element={<Shelf />} />
       </Routes>
