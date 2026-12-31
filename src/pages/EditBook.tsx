@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import BookForm, { type BookFields } from '../components/BookForm'
+import CoverField from '../components/CoverField'
 import Header from '../components/Header'
 import { store, type Book } from '../data'
+import '../settings.css'
 
 export default function EditBook() {
   const { id = '' } = useParams()
@@ -37,6 +39,7 @@ export default function EditBook() {
             {error}
           </p>
         )}
+        {book && <CoverField book={book} onChange={setBook} />}
         {book && <BookForm initial={book} submitLabel="Salvar alterações" onSubmit={save} />}
       </main>
     </>

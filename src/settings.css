@@ -68,3 +68,89 @@
     padding: 0 4px;
   }
 }
+
+/* Estante: ordenar e filtrar */
+.shelf-controls {
+  display: flex;
+  gap: 12px;
+}
+
+.shelf-controls label {
+  flex: 1;
+  min-width: 0;
+}
+
+.shelf-controls select {
+  min-height: 40px;
+  padding: 4px 10px;
+}
+
+.shelf-pending {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+/* Capa na edição do livro */
+.cover-field {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.cover-field-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.cover-field-actions small {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* Manutenção das tags */
+.tag-admin {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag-admin li,
+.tag-admin form {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.tag-admin li {
+  min-height: 52px;
+  border-bottom: 1px solid var(--line);
+}
+
+.tag-admin form,
+.tag-admin-name {
+  flex: 1;
+  min-width: 0;
+}
+
+.tag-admin-name {
+  overflow-wrap: anywhere;
+}
+
+.tag-admin-name small {
+  white-space: nowrap;
+  margin-left: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tag-admin input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px 10px;
+}
