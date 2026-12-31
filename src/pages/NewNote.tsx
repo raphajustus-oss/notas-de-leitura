@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Header from '../components/Header'
-import NotePhoto from '../components/NotePhoto'
+import PhotoField, { type PhotoFieldHandle } from '../components/PhotoField'
 import TagInput from '../components/TagInput'
 import { store, type BookWithStats, type NoteType, type TagWithCount } from '../data'
 import { savePhoto } from '../data/photos'
@@ -24,13 +24,11 @@ export default function NewNote() {
   const [tags, setTags] = useState<string[]>([])
   const [savedPhotoPath, setSavedPhotoPath] = useState<string | null>(null)
   const [photo, setPhoto] = useState<Blob | null>(null)
-  const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [missing, setMissing] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const cameraInput = useRef<HTMLInputElement>(null)
-  const galleryInput = useRef<HTMLInputElement>(null)
+  const photoField = useRef<PhotoFieldHandle>(null)
 
   useEffect(() => {
     store.listTags().then(setExistingTags)
@@ -55,31 +53,10 @@ export default function NewNote() {
     })
   }, [editingId, params])
 
-  // Libera a prévia anterior quando a foto é trocada ou a tela fecha.
-  useEffect(() => {
-    return () => {
-      if (photoPreview) URL.revokeObjectURL(photoPreview)
-    }
-  }, [photoPreview])
-
   function choosePhotoType() {
-    setType('photo')
     // Nota nova por foto: a câmera abre direto.
-    if (!photo && !savedPhotoPath) cameraInput.current?.click()
-  }
-
-  async function onPhotoChosen(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (!file) return
-    setError(null)
-    try {
-      const resized = await resizeImage(file)
-      setPhoto(resized)
-      setPhotoPreview(URL.createObjectURL(resized))
-    } catch {
-      setError('Não foi possível abrir essa imagem. Tente outra foto.')
-    }
+    if (type !== 'photo' && !photo && !savedPhotoPath) photoField.current?.openCamera()
+    setType('photo')
   }
 
   const hasPhoto = !!photo || !!savedPhotoPath
@@ -94,7 +71,7 @@ export default function NewNote() {
     const noteId = editingId ?? crypto.randomUUID()
     try {
       // A foto sobe antes: se o envio falhar, nenhuma nota fica gravada sem imagem.
-      const photoPath = photo ? await savePhoto(noteId, photo) : savedPhotoPath
+      const photoPath = photo ? await savePhoto(noteId, await resizeImage(photo)) : savedPhotoPath
       const fields = {
         book_id: bookId,
         type,
@@ -175,41 +152,19 @@ export default function NewNote() {
             </button>
           </div>
 
-          <input
-            ref={cameraInput}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            hidden
-            onChange={onPhotoChosen}
-            data-testid="camera-input"
-          />
-          <input
-            ref={galleryInput}
-            type="file"
-            accept="image/*"
-            hidden
-            onChange={onPhotoChosen}
-            data-testid="gallery-input"
-          />
-
-          {type === 'photo' && (
-            <div className="photo-field">
-              {photoPreview ? (
-                <img className="note-photo" src={photoPreview} alt="Foto escolhida" />
-              ) : (
-                savedPhotoPath && <NotePhoto path={savedPhotoPath} />
-              )}
-              <div className="photo-actions">
-                <button type="button" className="button" onClick={() => cameraInput.current?.click()}>
-                  {hasPhoto ? 'Outra foto' : 'Tirar foto'}
-                </button>
-                <button type="button" className="button" onClick={() => galleryInput.current?.click()}>
-                  Galeria
-                </button>
-              </div>
-            </div>
-          )}
+          {/* Fica sempre montado (só escondido) para a câmera abrir no mesmo toque que escolhe "Foto". */}
+          <div hidden={type !== 'photo'}>
+            <PhotoField
+              ref={photoField}
+              photo={photo}
+              savedPath={savedPhotoPath}
+              onChange={(next) => {
+                setError(null)
+                setPhoto(next)
+              }}
+              onError={setError}
+            />
+          </div>
 
           <textarea
             value={content}
