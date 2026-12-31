@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import GoalSettings from '../components/GoalSettings'
 import Header from '../components/Header'
 import { downloadBackup } from '../data/backup'
 import { parseBackup, restoreBackup } from '../data/restore'
@@ -86,6 +87,8 @@ export default function Settings() {
           </div>
           <p className="settings-hint">Automático segue o modo claro ou escuro do aparelho.</p>
         </section>
+
+        <GoalSettings />
 
         <section className="settings-section" aria-labelledby="settings-tags">
           <h2 id="settings-tags">Tags</h2>

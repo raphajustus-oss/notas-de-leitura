@@ -1,0 +1,86 @@
+/* Estante: contagem e controles numa linha só, discretos.
+   O prefixo "main" faz estas regras valerem sobre as do tema, que é carregado depois. */
+main .shelf-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+}
+
+main .shelf-top .shelf-count {
+  text-align: left;
+}
+
+main .shelf-controls {
+  gap: 4px;
+}
+
+main .shelf-controls select {
+  width: auto;
+  min-height: 32px;
+  padding: 0 2px;
+  border: 0;
+  background-color: transparent;
+  color: var(--muted);
+  /* 16px: abaixo disso o iPhone dá zoom ao tocar. */
+  font-size: 1rem;
+}
+
+/* Últimas citações, no fim da estante */
+.recent-quotes {
+  display: flex;
+  flex-direction: column;
+  margin-top: 12px;
+}
+
+.recent-quotes h2 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.recent-quote {
+  display: block;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--line);
+  color: inherit;
+  text-decoration: none;
+}
+
+.recent-quote:last-child {
+  border-bottom: 0;
+}
+
+.recent-quote p {
+  margin: 0;
+}
+
+.recent-quote-text {
+  font-family: var(--serif);
+  font-size: 1.08rem;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  /* Citações muito longas mostram só o começo; o resto está no livro. */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 9;
+  overflow: hidden;
+}
+
+.recent-quote-comment {
+  margin-top: 6px !important;
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+
+.recent-quote-comment::before {
+  content: '— ';
+}
+
+.recent-quote small {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}

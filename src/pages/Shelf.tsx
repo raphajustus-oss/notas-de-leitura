@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import Header from '../components/Header'
-import ReadingGoal from '../components/ReadingGoal'
+import RecentQuotes from '../components/RecentQuotes'
 import { store, type BookWithStats } from '../data'
 import { getReading, type Reading } from '../data/goal'
 import { OUTBOX_EVENT, pendingNotes, syncOutbox } from '../data/outbox'
@@ -96,7 +96,8 @@ export default function Shelf() {
   // null: ainda carregando, ou os temas não estão disponíveis; a estante funciona sem eles.
   const [subjects, setSubjects] = useState<Map<string, string> | null>(null)
 
-  // null: ainda carregando, ou a meta não está disponível; a estante funciona sem ela.
+  // Quais livros já foram lidos (a meta em si fica nas Configurações).
+  // null: ainda carregando, ou esse recurso não está disponível; a estante funciona sem ele.
   const [reading, setReading] = useState<Reading | null>(null)
   const [year] = useState(() => new Date().getFullYear())
 
@@ -180,15 +181,14 @@ export default function Shelf() {
         )}
         {books && books.length > 0 && (
           <>
-            {reading && <ReadingGoal year={year} reading={reading} onChange={loadReading} />}
-            <p className="shelf-count">
-              {books.length === 1 ? '1 livro' : `${books.length} livros`} ·{' '}
-              {noteCount(books.reduce((sum, b) => sum + b.note_count, 0)).toLowerCase()}
-            </p>
-            <div className="shelf-controls">
-              <label>
-                Ordenar
+            <div className="shelf-top">
+              <p className="shelf-count">
+                {books.length === 1 ? '1 livro' : `${books.length} livros`} ·{' '}
+                {noteCount(books.reduce((sum, b) => sum + b.note_count, 0)).toLowerCase()}
+              </p>
+              <div className="shelf-controls">
                 <select
+                  aria-label="Ordenar a estante"
                   value={order}
                   onChange={(e) => {
                     const next = e.target.value as Order
@@ -196,21 +196,22 @@ export default function Shelf() {
                     setOrder(next)
                   }}
                 >
-                  <option value="recent">Último uso</option>
-                  <option value="title">Título</option>
-                  <option value="author">Autor</option>
+                  <option value="recent">Por último uso</option>
+                  <option value="title">Por título</option>
+                  <option value="author">Por autor</option>
                 </select>
-              </label>
-              {reading && reading.finished.size > 0 && (
-                <label>
-                  Mostrar
-                  <select value={readFilter} onChange={(e) => setReadFilter(e.target.value as ReadFilter)}>
+                {reading && reading.finished.size > 0 && (
+                  <select
+                    aria-label="Mostrar lidos ou não lidos"
+                    value={readFilter}
+                    onChange={(e) => setReadFilter(e.target.value as ReadFilter)}
+                  >
                     <option value="all">Todos</option>
                     <option value="read">Lidos</option>
                     <option value="unread">Não lidos</option>
                   </select>
-                </label>
-              )}
+                )}
+              </div>
             </div>
             {shown.length === 0 && <p className="notice">Nenhum livro com esse filtro.</p>}
             <nav className="shelf" aria-label="Livros">
@@ -251,6 +252,7 @@ export default function Shelf() {
               {books[0].authors.length > 0 && <span>{books[0].authors.join(', ')}</span>}
               <span>{noteCount(books[0].note_count).toLowerCase()}</span>
             </Link>
+            <RecentQuotes />
           </>
         )}
         {books && books.length > 0 && (
