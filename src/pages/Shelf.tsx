@@ -4,12 +4,19 @@ import Header from '../components/Header'
 import { store, type BookWithStats } from '../data'
 import { downloadBackup } from '../data/backup'
 import { supabase } from '../lib/supabase'
+import { getTheme, setTheme, type Theme } from '../lib/theme'
 import '../theme.css'
 
 function noteCount(n: number) {
   if (n === 0) return 'Sem notas'
   return n === 1 ? '1 nota' : `${n} notas`
 }
+
+const THEMES: [Theme, string][] = [
+  ['light', 'Claro'],
+  ['dark', 'Escuro'],
+  ['auto', 'Automático'],
+]
 
 // Lombadas: a cor e a altura saem do título, então cada livro tem sempre a mesma aparência.
 const SPINE_COLORS: [string, string][] = [
@@ -45,6 +52,7 @@ function rows<T>(items: T[], size: number): T[][] {
 export default function Shelf() {
   const [books, setBooks] = useState<BookWithStats[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [theme, setThemeChoice] = useState(getTheme)
 
   useEffect(() => {
     store
@@ -120,6 +128,26 @@ export default function Shelf() {
             </Link>
           </>
         )}
+        <div className="theme-choice">
+          <span id="theme-label">Tema</span>
+          <div className="segmented" role="radiogroup" aria-labelledby="theme-label">
+            {THEMES.map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                role="radio"
+                aria-checked={theme === value}
+                aria-selected={theme === value}
+                onClick={() => {
+                  setTheme(value)
+                  setThemeChoice(value)
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="shelf-actions">
           {books && books.length > 0 && (
             <button

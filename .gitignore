@@ -23,5 +23,6 @@ dist-ssr
 *.sln
 *.sw?
 
-# Ícones gerados no build a partir de public/icon.svg
+# Gerados no build: ícones (de public/icon.svg) e arquivos da leitura de texto (de node_modules)
 public/icons
+public/ocr

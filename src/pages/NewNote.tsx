@@ -1,14 +1,12 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Header from '../components/Header'
+import ScanText from '../components/ScanText'
 import PhotoField, { type PhotoFieldHandle } from '../components/PhotoField'
 import TagInput from '../components/TagInput'
 import { store, type BookWithStats, type NoteType, type TagWithCount } from '../data'
 import { savePhoto } from '../data/photos'
 import { resizeImage } from '../lib/image'
-
-// O iPhone lê texto pela câmera direto no campo (Escanear Texto); a dica só aparece nele.
-const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
 
 // Tela de nota: cria uma nova (/notas/nova) ou edita uma existente (/notas/:id/editar).
 export default function NewNote() {
@@ -178,10 +176,15 @@ export default function NewNote() {
             autoFocus={!editingId && type !== 'photo'}
             required={type !== 'photo'}
           />
-          {IS_IOS && type === 'quote' && !content && (
-            <p className="hint">
-              Para ler o trecho com a câmera, toque no campo e escolha “Escanear Texto”.
-            </p>
+          {type === 'quote' && (
+            <ScanText
+              // O texto lido entra depois do que já estava no campo, para a pessoa revisar.
+              onText={(text) => {
+                setError(null)
+                setContent((before) => (before.trim() ? `${before.trim()} ${text}` : text))
+              }}
+              onError={setError}
+            />
           )}
 
           {type === 'quote' &&

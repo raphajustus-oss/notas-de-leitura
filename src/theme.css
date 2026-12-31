@@ -15,10 +15,27 @@
   --wood-b: #4a321d;
   font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
   font-size: 17px;
+  color-scheme: light;
+}
+
+/* Tema escuro: quando escolhido no app, ou no automático com o aparelho em modo escuro.
+   As duas regras têm de ficar iguais. */
+:root[data-theme='dark'] {
+  --bg: #1c1814;
+  --surface: #26211b;
+  --text: #ece2cf;
+  --muted: #a8977c;
+  --line: #3b3228;
+  --accent: #e27a68;
+  --accent-text: #1c1814;
+  --danger: #e27a68;
+  --wood-a: #5b3f27;
+  --wood-b: #2f2013;
+  color-scheme: dark;
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --bg: #1c1814;
     --surface: #26211b;
     --text: #ece2cf;
@@ -29,6 +46,7 @@
     --danger: #e27a68;
     --wood-a: #5b3f27;
     --wood-b: #2f2013;
+    color-scheme: dark;
   }
 }
 
@@ -106,11 +124,26 @@ label select {
   letter-spacing: 0.06em;
 }
 
-.hint {
-  margin: -6px 0 0;
+.scan-button {
+  gap: 10px;
+  margin-top: -4px;
+  color: var(--accent);
+}
+
+/* Escolha de tema, no rodapé da estante */
+.theme-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
   color: var(--muted);
-  font-size: 0.85rem;
-  font-style: italic;
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  font-size: 0.9rem;
+}
+
+.theme-choice .segmented {
+  flex: 1;
 }
 
 /* Estante em lombadas */
