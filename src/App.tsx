@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js'
 import { useEffect, useState } from 'react'
 import { Link, Route, Routes, useLocation, useMatch } from 'react-router-dom'
+import './extras.css'
 import { supabase } from './lib/supabase'
 import AddBook from './pages/AddBook'
 import BookPage from './pages/BookPage'
@@ -13,7 +14,7 @@ import Shelf from './pages/Shelf'
 function NewNoteButton() {
   const location = useLocation()
   const bookMatch = useMatch('/livros/:id')
-  if (location.pathname === '/notas/nova') return null
+  if (location.pathname.startsWith('/notas/')) return null
   // Dentro de um livro, a nova nota já abre com ele selecionado.
   const bookId = bookMatch && bookMatch.params.id !== 'novo' ? bookMatch.params.id : null
   const to = bookId ? `/notas/nova?livro=${bookId}` : '/notas/nova'
@@ -60,6 +61,7 @@ export default function App() {
         <Route path="/livros/:id" element={<BookPage />} />
         <Route path="/livros/:id/editar" element={<EditBook />} />
         <Route path="/notas/nova" element={<NewNote />} />
+        <Route path="/notas/:id/editar" element={<NewNote />} />
         <Route path="/busca" element={<Search />} />
         <Route path="*" element={<Shelf />} />
       </Routes>

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import Cover from '../components/Cover'
 import Header from '../components/Header'
+import NotePhoto from '../components/NotePhoto'
+import { removePhotos } from '../data/photos'
 import { store, type Book, type NoteType, type NoteWithTags } from '../data'
 
 const TYPE_LABEL: Record<NoteType, string> = {
@@ -62,6 +64,7 @@ export default function BookPage() {
   async function removeNote(note: NoteWithTags) {
     if (!confirm('Excluir esta nota?')) return
     await store.deleteNote(note.id)
+    await removePhotos([note.photo_path])
     reload()
   }
 
@@ -72,6 +75,7 @@ export default function BookPage() {
         : `Excluir "${book!.title}"?`
     if (!confirm(warning)) return
     await store.deleteBook(book!.id)
+    await removePhotos(notes.map((n) => n.photo_path))
     navigate('/', { replace: true })
   }
 
@@ -148,15 +152,19 @@ export default function BookPage() {
         <ul className="note-list">
           {visible.map((note) => (
             <li key={note.id} className={`note note-${note.type}`}>
-              <p className="note-content">{note.content}</p>
+              {note.photo_path && <NotePhoto path={note.photo_path} />}
+              {note.content && <p className="note-content">{note.content}</p>}
               {note.comment && <p className="note-comment">{note.comment}</p>}
               <div className="note-meta">
                 <span>
-                  {[note.type === 'thought' ? 'Pensamento' : null, position(note)]
+                  {[note.type === 'thought' ? 'Pensamento' : note.type === 'photo' ? 'Foto' : null, position(note)]
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
                 <span className="note-tags">{note.tags.map((t) => t.name).join(' · ')}</span>
+                <Link to={`/notas/${note.id}/editar`} className="link-button">
+                  Editar
+                </Link>
                 <button type="button" className="link-button" onClick={() => removeNote(note)}>
                   Excluir
                 </button>

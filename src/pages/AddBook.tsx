@@ -1,10 +1,13 @@
-import { useState, type FormEvent } from 'react'
+import { lazy, Suspense, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BookForm from '../components/BookForm'
 import Cover from '../components/Cover'
 import Header from '../components/Header'
 import { store, type NewBook } from '../data'
 import { looksLikeIsbn, searchBooks } from '../lib/bookSearch'
+
+// O leitor traz uma biblioteca grande; só é baixado quando a pessoa pede para ler um código.
+const BarcodeScanner = lazy(() => import('../components/BarcodeScanner'))
 
 type Mode = 'search' | 'manual'
 
@@ -17,6 +20,7 @@ export default function AddBook() {
   const [unavailable, setUnavailable] = useState<string[]>([])
   const [searching, setSearching] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [scanning, setScanning] = useState(false)
 
   async function add(book: NewBook) {
     setError(null)
@@ -30,13 +34,12 @@ export default function AddBook() {
     }
   }
 
-  async function onSearch(e: FormEvent) {
-    e.preventDefault()
-    if (!query.trim()) return
+  async function runSearch(text: string) {
+    if (!text.trim()) return
     setSearching(true)
     setError(null)
     try {
-      const found = await searchBooks(query)
+      const found = await searchBooks(text)
       setResults(found.books)
       setUnavailable(found.unavailable)
     } catch (err) {
@@ -48,6 +51,17 @@ export default function AddBook() {
     } finally {
       setSearching(false)
     }
+  }
+
+  function onSearch(e: FormEvent) {
+    e.preventDefault()
+    runSearch(query)
+  }
+
+  function onScanned(isbn: string) {
+    setScanning(false)
+    setQuery(isbn)
+    runSearch(isbn)
   }
 
   // O que foi digitado na busca já entra no cadastro manual: um ISBN vai para o campo ISBN,
@@ -100,6 +114,16 @@ export default function AddBook() {
                 {searching ? 'Buscando…' : 'Buscar'}
               </button>
             </form>
+
+            <button type="button" className="link-button" onClick={() => setScanning(true)}>
+              Ler código de barras
+            </button>
+
+            {scanning && (
+              <Suspense fallback={null}>
+                <BarcodeScanner onDetected={onScanned} onClose={() => setScanning(false)} />
+              </Suspense>
+            )}
 
             {results && unavailable.length > 0 && (
               <p className="notice">

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import Cover from '../components/Cover'
 import Header from '../components/Header'
 import { store, type BookWithStats } from '../data'
+import { downloadBackup } from '../data/backup'
 import { supabase } from '../lib/supabase'
 
 function noteCount(n: number) {
@@ -69,11 +70,22 @@ export default function Shelf() {
             ))}
           </ul>
         )}
-        {supabase && (
-          <button type="button" className="link-button" onClick={() => supabase?.auth.signOut()}>
-            Sair
-          </button>
-        )}
+        <div className="shelf-actions">
+          {books && books.length > 0 && (
+            <button
+              type="button"
+              className="link-button"
+              onClick={() => downloadBackup().catch(() => alert('Não foi possível gerar o backup.'))}
+            >
+              Baixar backup
+            </button>
+          )}
+          {supabase && (
+            <button type="button" className="link-button" onClick={() => supabase?.auth.signOut()}>
+              Sair
+            </button>
+          )}
+        </div>
       </main>
     </>
   )

@@ -3,6 +3,7 @@ import type {
   BookWithStats,
   NewBook,
   NewNote,
+  NoteChanges,
   NoteWithTags,
   TagWithCount,
 } from './types'
@@ -19,7 +20,9 @@ export interface DataStore {
   deleteBook(id: string): Promise<void>
 
   listNotes(bookId: string): Promise<NoteWithTags[]>
+  getNote(id: string): Promise<NoteWithTags | null>
   createNote(note: NewNote): Promise<NoteWithTags>
+  updateNote(id: string, changes: NoteChanges): Promise<NoteWithTags>
   deleteNote(id: string): Promise<void>
 
   listTags(): Promise<TagWithCount[]>

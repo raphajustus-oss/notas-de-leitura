@@ -62,6 +62,9 @@ export interface TagWithCount extends Tag {
 export type NewBook = Omit<Book, 'id' | 'created_at'>
 
 export interface NewNote {
+  // Informado quando a foto já foi enviada com este id, antes de a nota existir.
+  id?: string
+  photo_path?: string | null
   book_id: string
   type: NoteType
   content: string
@@ -70,5 +73,16 @@ export interface NewNote {
   location?: string | null
   chapter?: string | null
   origin?: NoteOrigin
+  tagNames?: string[]
+}
+
+export interface NoteChanges {
+  book_id?: string
+  type?: NoteType
+  content?: string
+  comment?: string | null
+  page?: number | null
+  photo_path?: string | null
+  // Quando informado, passa a ser o conjunto completo de tags da nota.
   tagNames?: string[]
 }

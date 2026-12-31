@@ -47,6 +47,24 @@ function withTags(db: Db, note: Note): NoteWithTags {
   return { ...note, tags: db.tags.filter((t) => tagIds.includes(t.id)) }
 }
 
+// Define o conjunto de tags de uma nota, reaproveitando as que já existem.
+function setTags(db: Db, noteId: string, names: string[]) {
+  db.note_tags = db.note_tags.filter((nt) => nt.note_id !== noteId)
+  const seen = new Set<string>()
+  for (const raw of names) {
+    const name = cleanTagName(raw)
+    const key = normalize(name)
+    if (!key || seen.has(key)) continue
+    seen.add(key)
+    let tag = db.tags.find((t) => normalize(t.name) === key)
+    if (!tag) {
+      tag = { id: newId(), name, created_at: now() }
+      db.tags.push(tag)
+    }
+    db.note_tags.push({ note_id: noteId, tag_id: tag.id, suggested_by_ai: false })
+  }
+}
+
 export const localStore: DataStore = {
   async listBooks() {
     const db = load()
@@ -104,10 +122,16 @@ export const localStore: DataStore = {
       .map((n) => withTags(db, n))
   },
 
+  async getNote(id) {
+    const db = load()
+    const note = db.notes.find((n) => n.id === id)
+    return note ? withTags(db, note) : null
+  },
+
   async createNote(input: NewNote) {
     const db = load()
     const note: Note = {
-      id: newId(),
+      id: input.id ?? newId(),
       book_id: input.book_id,
       type: input.type,
       content: input.content.trim(),
@@ -115,27 +139,26 @@ export const localStore: DataStore = {
       page: input.page ?? null,
       location: input.location ?? null,
       chapter: input.chapter ?? null,
-      photo_path: null,
+      photo_path: input.photo_path ?? null,
       origin: input.origin ?? 'manual',
       import_hash: null,
       created_at: now(),
     }
     db.notes.push(note)
+    setTags(db, note.id, input.tagNames ?? [])
+    save(db)
+    return withTags(db, note)
+  },
 
-    const seen = new Set<string>()
-    for (const raw of input.tagNames ?? []) {
-      const name = cleanTagName(raw)
-      const key = normalize(name)
-      if (!key || seen.has(key)) continue
-      seen.add(key)
-      let tag = db.tags.find((t) => normalize(t.name) === key)
-      if (!tag) {
-        tag = { id: newId(), name, created_at: now() }
-        db.tags.push(tag)
-      }
-      db.note_tags.push({ note_id: note.id, tag_id: tag.id, suggested_by_ai: false })
-    }
-
+  async updateNote(id, changes) {
+    const db = load()
+    const note = db.notes.find((n) => n.id === id)
+    if (!note) throw new Error('Nota não encontrada.')
+    const { tagNames, ...fields } = changes
+    Object.assign(note, fields)
+    if (fields.content !== undefined) note.content = fields.content.trim()
+    if (fields.comment !== undefined) note.comment = fields.comment?.trim() || null
+    if (tagNames) setTags(db, id, tagNames)
     save(db)
     return withTags(db, note)
   },
