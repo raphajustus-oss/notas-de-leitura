@@ -150,6 +150,11 @@ export default function Shelf() {
         </div>
         <div className="shelf-actions">
           {books && books.length > 0 && (
+            <Link to="/palavras" className="link-button">
+              Glossário
+            </Link>
+          )}
+          {books && books.length > 0 && (
             <button
               type="button"
               className="link-button"

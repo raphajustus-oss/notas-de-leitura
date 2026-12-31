@@ -5,6 +5,7 @@ import Header from '../components/Header'
 import NotePhoto from '../components/NotePhoto'
 import { removePhotos } from '../data/photos'
 import { store, type Book, type NoteType, type NoteWithTags } from '../data'
+import '../words.css'
 
 const TYPE_LABEL: Record<NoteType, string> = {
   quote: 'Citações',
@@ -100,9 +101,12 @@ export default function BookPage() {
             <small>{[book.publisher, book.year].filter(Boolean).join(' · ')}</small>
           </div>
         </section>
-        <div className="ornament" aria-hidden="true">
-          ❦
-        </div>
+        <nav className="book-tabs" aria-label="Seções do livro">
+          <span aria-current="page">Notas</span>
+          <Link to={`/livros/${book.id}/palavras`} replace>
+            Palavras
+          </Link>
+        </nav>
 
         {(types.length > 1 || tags.length > 0) && (
           <div className="filters">

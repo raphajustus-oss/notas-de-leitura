@@ -153,6 +153,12 @@ export default function NewNote() {
             </button>
           </div>
 
+          {!editingId && bookId && (
+            <Link to={`/livros/${bookId}/palavras?nova=1`} replace className="link-button">
+              Ou anotar uma palavra deste livro
+            </Link>
+          )}
+
           {/* Fica sempre montado (só escondido) para a câmera abrir no mesmo toque que escolhe "Foto". */}
           <div hidden={type !== 'photo'}>
             <PhotoField
