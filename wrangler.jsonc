@@ -1,0 +1,10 @@
+{
+  // Publicação no Cloudflare Workers: serve a pasta dist como site estático.
+  "name": "notas-de-leitura",
+  "compatibility_date": "2025-10-01",
+  "assets": {
+    "directory": "./dist",
+    // Endereços internos do app (ex.: /livros/123) caem no index.html.
+    "not_found_handling": "single-page-application"
+  }
+}
