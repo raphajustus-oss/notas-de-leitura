@@ -1,0 +1,70 @@
+/* Configurações */
+.settings-section {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-section:last-child {
+  border-bottom: 0;
+}
+
+.settings-section h2 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.settings-value {
+  margin: 0;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.settings-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.settings-section .button {
+  align-self: flex-start;
+}
+
+/* Estante organizada por tema */
+.shelf-subject {
+  margin: 0 0 -8px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.shelf-subject small {
+  margin-left: 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 400;
+}
+
+.subject-form input {
+  width: 170px;
+  min-height: 40px;
+  padding: 4px 10px;
+}
+
+/* Cabeçalho da estante: os botões cabem numa linha também em celular estreito. */
+.header .button-quiet {
+  white-space: nowrap;
+}
+
+@media (max-width: 359px) {
+  .header {
+    gap: 2px;
+  }
+
+  .header .button-quiet {
+    padding: 0 4px;
+  }
+}

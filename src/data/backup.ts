@@ -1,5 +1,6 @@
 import { getReading } from './goal'
 import { store } from './index'
+import { listSubjects } from './subjects'
 import { listWords } from './words'
 
 // Baixa todos os dados em um arquivo JSON: livros, com as notas, as tags e as palavras de cada um.
@@ -12,12 +13,14 @@ export async function downloadBackup(): Promise<void> {
   const finished = await getReading(new Date().getFullYear())
     .then((reading) => reading.finished)
     .catch(() => new Map<string, string>())
+  const subjects = await listSubjects().catch(() => new Map<string, string>())
   const data = {
     exported_at: new Date().toISOString(),
     books: await Promise.all(
       books.map(async ({ note_count: _count, last_used_at: _used, ...book }) => ({
         ...book,
         finished_on: finished.get(book.id) ?? null,
+        subject: subjects.get(book.id) ?? null,
         notes: (await store.listNotes(book.id)).map(({ tags, ...note }) => ({
           ...note,
           tags: tags.map((t) => t.name),

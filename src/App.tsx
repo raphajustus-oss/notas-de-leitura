@@ -9,6 +9,7 @@ import EditBook from './pages/EditBook'
 import Login from './pages/Login'
 import NewNote from './pages/NewNote'
 import Search from './pages/Search'
+import Settings from './pages/Settings'
 import Shelf from './pages/Shelf'
 import Words from './pages/Words'
 
@@ -20,6 +21,7 @@ function NewNoteButton() {
   const { pathname } = location
   if (pathname.startsWith('/notas/') || pathname.endsWith('/palavras')) return null
   if (pathname === '/livros/novo' || pathname.endsWith('/editar')) return null
+  if (pathname === '/configuracoes') return null
   // Dentro de um livro, a nova nota já abre com ele selecionado.
   const bookId = bookMatch && bookMatch.params.id !== 'novo' ? bookMatch.params.id : null
   const to = bookId ? `/notas/nova?livro=${bookId}` : '/notas/nova'
@@ -70,6 +72,7 @@ export default function App() {
         <Route path="/livros/:id/palavras" element={<Words />} />
         <Route path="/palavras" element={<Words />} />
         <Route path="/busca" element={<Search />} />
+        <Route path="/configuracoes" element={<Settings />} />
         <Route path="*" element={<Shelf />} />
       </Routes>
       <NewNoteButton />
