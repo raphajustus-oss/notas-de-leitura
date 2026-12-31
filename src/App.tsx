@@ -4,6 +4,7 @@ import { Link, Route, Routes, useLocation, useMatch } from 'react-router-dom'
 import { supabase } from './lib/supabase'
 import AddBook from './pages/AddBook'
 import BookPage from './pages/BookPage'
+import EditBook from './pages/EditBook'
 import Login from './pages/Login'
 import NewNote from './pages/NewNote'
 import Shelf from './pages/Shelf'
@@ -56,6 +57,7 @@ export default function App() {
         <Route path="/" element={<Shelf />} />
         <Route path="/livros/novo" element={<AddBook />} />
         <Route path="/livros/:id" element={<BookPage />} />
+        <Route path="/livros/:id/editar" element={<EditBook />} />
         <Route path="/notas/nova" element={<NewNote />} />
         <Route path="*" element={<Shelf />} />
       </Routes>

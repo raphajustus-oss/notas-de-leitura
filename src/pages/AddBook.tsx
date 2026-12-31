@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import BookForm from '../components/BookForm'
 import Cover from '../components/Cover'
 import Header from '../components/Header'
 import { store, type NewBook } from '../data'
-import { searchBooks } from '../lib/bookSearch'
+import { looksLikeIsbn, searchBooks } from '../lib/bookSearch'
 
 type Mode = 'search' | 'manual'
 
@@ -13,13 +14,9 @@ export default function AddBook() {
 
   const [query, setQuery] = useState('')
   const [results, setResults] = useState<NewBook[] | null>(null)
+  const [unavailable, setUnavailable] = useState<string[]>([])
   const [searching, setSearching] = useState(false)
   const [error, setError] = useState<string | null>(null)
-
-  const [title, setTitle] = useState('')
-  const [authors, setAuthors] = useState('')
-  const [language, setLanguage] = useState('pt')
-  const [year, setYear] = useState('')
 
   async function add(book: NewBook) {
     setError(null)
@@ -39,9 +36,12 @@ export default function AddBook() {
     setSearching(true)
     setError(null)
     try {
-      setResults(await searchBooks(query))
+      const found = await searchBooks(query)
+      setResults(found.books)
+      setUnavailable(found.unavailable)
     } catch (err) {
       setResults(null)
+      setUnavailable([])
       setError(
         `${err instanceof Error ? err.message : 'A busca falhou.'} Tente de novo ou use o cadastro manual.`,
       )
@@ -50,30 +50,10 @@ export default function AddBook() {
     }
   }
 
-  function onManual(e: FormEvent) {
-    e.preventDefault()
-    if (!title.trim()) return
-    const parsedYear = parseInt(year, 10)
-    add({
-      title: title.trim(),
-      subtitle: null,
-      authors: authors
-        .split(',')
-        .map((a) => a.trim())
-        .filter(Boolean),
-      isbn: null,
-      language,
-      cover_url: null,
-      publisher: null,
-      year: Number.isNaN(parsedYear) ? null : parsedYear,
-      source: 'manual',
-    })
-  }
-
-  function goManual() {
-    setTitle((t) => t || query.trim())
-    setMode('manual')
-  }
+  // O que foi digitado na busca já entra no cadastro manual: um ISBN vai para o campo ISBN,
+  // qualquer outra coisa vira o título.
+  const typedIsbn = looksLikeIsbn(query)
+  const manualInitial = typedIsbn ? { isbn: typedIsbn } : { title: query.trim() }
 
   return (
     <>
@@ -88,7 +68,12 @@ export default function AddBook() {
           >
             Buscar
           </button>
-          <button type="button" role="tab" aria-selected={mode === 'manual'} onClick={goManual}>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === 'manual'}
+            onClick={() => setMode('manual')}
+          >
             Cadastro manual
           </button>
         </div>
@@ -116,75 +101,56 @@ export default function AddBook() {
               </button>
             </form>
 
+            {results && unavailable.length > 0 && (
+              <p className="notice">
+                Sem resposta de: {unavailable.join(', ')}. A lista pode estar incompleta.
+              </p>
+            )}
+
             {results && results.length === 0 && (
               <div className="empty">
                 <p>Nenhum livro encontrado.</p>
-                <button type="button" className="button" onClick={goManual}>
+                <button type="button" className="button" onClick={() => setMode('manual')}>
                   Cadastrar manualmente
                 </button>
               </div>
             )}
 
             {results && results.length > 0 && (
-              <ul className="book-list">
-                {results.map((book, i) => (
-                  <li key={`${book.source}-${book.isbn ?? i}-${i}`}>
-                    <button type="button" className="book-row" onClick={() => add(book)}>
-                      <Cover url={book.cover_url} title={book.title} />
-                      <div className="book-info">
-                        <strong>{book.title}</strong>
-                        {book.authors.length > 0 && <span>{book.authors.join(', ')}</span>}
-                        <small>
-                          {[book.publisher, book.year, book.language?.toUpperCase()]
-                            .filter(Boolean)
-                            .join(' · ')}
-                        </small>
-                      </div>
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <ul className="book-list">
+                  {results.map((book, i) => (
+                    <li key={`${book.source}-${book.isbn ?? i}-${i}`}>
+                      <button type="button" className="book-row" onClick={() => add(book)}>
+                        <Cover url={book.cover_url} title={book.title} />
+                        <div className="book-info">
+                          <strong>{book.title}</strong>
+                          {book.authors.length > 0 && <span>{book.authors.join(', ')}</span>}
+                          <small>
+                            {[book.publisher, book.year, book.language?.toUpperCase()]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </small>
+                        </div>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <button type="button" className="link-button" onClick={() => setMode('manual')}>
+                  Não é nenhum destes: cadastrar manualmente
+                </button>
+              </>
             )}
           </>
         )}
 
         {mode === 'manual' && (
-          <form onSubmit={onManual} className="form">
-            <label>
-              Título
-              <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} required />
-            </label>
-            <label>
-              Autores
-              <input
-                type="text"
-                value={authors}
-                onChange={(e) => setAuthors(e.target.value)}
-                placeholder="Separe por vírgula"
-              />
-            </label>
-            <div className="form-row">
-              <label>
-                Idioma
-                <select value={language} onChange={(e) => setLanguage(e.target.value)}>
-                  <option value="pt">Português</option>
-                  <option value="en">Inglês</option>
-                </select>
-              </label>
-              <label>
-                Ano
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  value={year}
-                  onChange={(e) => setYear(e.target.value)}
-                />
-              </label>
-            </div>
-            <button type="submit" className="button button-primary">
-              Salvar livro
-            </button>
-          </form>
+          <BookForm
+            key={query}
+            initial={manualInitial}
+            submitLabel="Salvar livro"
+            onSubmit={(fields) => add({ ...fields, cover_url: null, publisher: null, source: 'manual' })}
+          />
         )}
       </main>
     </>

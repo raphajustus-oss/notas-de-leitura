@@ -1,9 +1,8 @@
 import type { NewBook } from '../data/types'
+import { normalize } from './text'
 
-// Busca de livros: Open Library primeiro; Google Books como reserva
-// (a Open Library nem sempre tem edições brasileiras).
+// Busca de livros na Open Library e no Google Books; por ISBN, também num catálogo brasileiro.
 
-const MIN_RESULTS = 3
 const TIMEOUT_MS = 8000
 
 async function getJson(url: string): Promise<unknown> {
@@ -25,7 +24,7 @@ interface OlDoc {
   first_publish_year?: number
 }
 
-function looksLikeIsbn(query: string): string | null {
+export function looksLikeIsbn(query: string): string | null {
   const digits = query.replace(/[-\s]/g, '')
   return /^(\d{13}|\d{9}[\dXx])$/.test(digits) ? digits.toUpperCase() : null
 }
@@ -105,28 +104,83 @@ async function searchGoogleBooks(query: string): Promise<NewBook[]> {
     })
 }
 
-export async function searchBooks(query: string): Promise<NewBook[]> {
+interface BrasilApiBook {
+  isbn?: string
+  title?: string
+  subtitle?: string | null
+  authors?: string[] | null
+  publisher?: string | null
+  year?: number | null
+  cover_url?: string | null
+}
+
+// Catálogo brasileiro (CBL e outros), só por ISBN: cobre edições nacionais
+// que a Open Library e o Google Books não têm.
+async function searchBrasilApi(isbn: string): Promise<NewBook[]> {
+  const res = await fetch(`https://brasilapi.com.br/api/isbn/v1/${isbn}`, {
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
+  // ISBN desconhecido ou inválido para o catálogo: não é falha, só não achou.
+  if (res.status >= 400 && res.status < 500) return []
+  if (!res.ok) throw new Error(`HTTP ${res.status}`)
+  const b = (await res.json()) as BrasilApiBook
+  if (!b.title) return []
+  return [
+    {
+      title: b.title,
+      subtitle: b.subtitle ?? null,
+      authors: b.authors ?? [],
+      isbn,
+      language: 'pt',
+      cover_url: b.cover_url ?? null,
+      publisher: b.publisher ?? null,
+      year: b.year ?? null,
+      source: 'manual',
+    },
+  ]
+}
+
+export interface BookSearchResult {
+  books: NewBook[]
+  // Catálogos que não responderam; a tela avisa para a pessoa saber que a lista pode estar incompleta.
+  unavailable: string[]
+}
+
+function sameBook(a: NewBook, b: NewBook): boolean {
+  if (a.isbn && b.isbn) return a.isbn === b.isbn
+  return normalize(a.title) === normalize(b.title) && normalize(a.authors[0] ?? '') === normalize(b.authors[0] ?? '')
+}
+
+// Consulta os catálogos ao mesmo tempo e intercala os resultados, para que as edições
+// brasileiras (mais comuns no Google Books) não fiquem escondidas atrás das da Open Library.
+export async function searchBooks(query: string): Promise<BookSearchResult> {
   const q = query.trim()
-  if (!q) return []
+  if (!q) return { books: [], unavailable: [] }
+  const isbn = looksLikeIsbn(q)
 
-  let results: NewBook[] = []
-  let failures = 0
-  try {
-    results = await searchOpenLibrary(q)
-  } catch {
-    failures++
-  }
+  const sources: { name: string; run: () => Promise<NewBook[]> }[] = [
+    { name: 'Open Library', run: () => searchOpenLibrary(q) },
+    { name: 'Google Books', run: () => searchGoogleBooks(q) },
+  ]
+  if (isbn) sources.unshift({ name: 'catálogo brasileiro', run: () => searchBrasilApi(isbn) })
 
-  if (results.length < MIN_RESULTS) {
-    try {
-      const extra = await searchGoogleBooks(q)
-      const seen = new Set(results.map((r) => r.isbn).filter(Boolean))
-      results = [...results, ...extra.filter((e) => !e.isbn || !seen.has(e.isbn))]
-    } catch {
-      failures++
+  const settled = await Promise.allSettled(sources.map((s) => s.run()))
+  const lists: NewBook[][] = []
+  const unavailable: string[] = []
+  settled.forEach((result, i) => {
+    if (result.status === 'fulfilled') lists.push(result.value)
+    else unavailable.push(sources[i].name)
+  })
+
+  if (lists.length === 0) throw new Error('Não foi possível consultar os catálogos de livros.')
+
+  const books: NewBook[] = []
+  const longest = Math.max(...lists.map((l) => l.length))
+  for (let i = 0; i < longest; i++) {
+    for (const list of lists) {
+      const book = list[i]
+      if (book && !books.some((b) => sameBook(b, book))) books.push(book)
     }
   }
-
-  if (failures === 2) throw new Error('Não foi possível consultar os catálogos de livros.')
-  return results
+  return { books, unavailable }
 }

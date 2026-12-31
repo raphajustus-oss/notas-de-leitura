@@ -15,6 +15,7 @@ export interface DataStore {
   getBook(id: string): Promise<Book | null>
   findBookByIsbn(isbn: string): Promise<Book | null>
   createBook(book: NewBook): Promise<Book>
+  updateBook(id: string, changes: Partial<NewBook>): Promise<Book>
   deleteBook(id: string): Promise<void>
 
   listNotes(bookId: string): Promise<NoteWithTags[]>
