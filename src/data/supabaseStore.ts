@@ -64,6 +64,13 @@ export function createSupabaseStore(db: SupabaseClient): DataStore {
       return row as unknown as Book
     },
 
+    async updateBook(id, changes) {
+      const row = check(
+        await db.from('books').update(changes).eq('id', id).select(BOOK_COLUMNS).single(),
+      )
+      return row as unknown as Book
+    },
+
     async deleteBook(id) {
       check(await db.from('books').delete().eq('id', id))
     },

@@ -78,6 +78,15 @@ export const localStore: DataStore = {
     return book
   },
 
+  async updateBook(id, changes) {
+    const db = load()
+    const book = db.books.find((b) => b.id === id)
+    if (!book) throw new Error('Livro não encontrado.')
+    Object.assign(book, changes)
+    save(db)
+    return book
+  },
+
   async deleteBook(id) {
     const db = load()
     const noteIds = db.notes.filter((n) => n.book_id === id).map((n) => n.id)

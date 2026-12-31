@@ -77,7 +77,15 @@ export default function BookPage() {
 
   return (
     <>
-      <Header title="Livro" back />
+      <Header
+        title="Livro"
+        back
+        action={
+          <Link to={`/livros/${book.id}/editar`} className="button button-quiet">
+            Editar
+          </Link>
+        }
+      />
       <main>
         <section className="book-head">
           <Cover url={book.cover_url} title={book.title} />
