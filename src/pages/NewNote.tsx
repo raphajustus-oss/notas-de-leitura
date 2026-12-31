@@ -7,6 +7,9 @@ import { store, type BookWithStats, type NoteType, type TagWithCount } from '../
 import { savePhoto } from '../data/photos'
 import { resizeImage } from '../lib/image'
 
+// O iPhone lê texto pela câmera direto no campo (Escanear Texto); a dica só aparece nele.
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent)
+
 // Tela de nota: cria uma nova (/notas/nova) ou edita uma existente (/notas/:id/editar).
 export default function NewNote() {
   const { id: editingId } = useParams()
@@ -175,6 +178,11 @@ export default function NewNote() {
             autoFocus={!editingId && type !== 'photo'}
             required={type !== 'photo'}
           />
+          {IS_IOS && type === 'quote' && !content && (
+            <p className="hint">
+              Para ler o trecho com a câmera, toque no campo e escolha “Escanear Texto”.
+            </p>
+          )}
 
           {type === 'quote' &&
             (showComment ? (

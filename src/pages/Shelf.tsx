@@ -1,14 +1,45 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
-import Cover from '../components/Cover'
 import Header from '../components/Header'
 import { store, type BookWithStats } from '../data'
 import { downloadBackup } from '../data/backup'
 import { supabase } from '../lib/supabase'
+import '../theme.css'
 
 function noteCount(n: number) {
   if (n === 0) return 'Sem notas'
   return n === 1 ? '1 nota' : `${n} notas`
+}
+
+// Lombadas: a cor e a altura saem do título, então cada livro tem sempre a mesma aparência.
+const SPINE_COLORS: [string, string][] = [
+  ['#7a2e2e', '#f6ead6'],
+  ['#2f4a66', '#f6ead6'],
+  ['#3d5a45', '#f6ead6'],
+  ['#b08a3e', '#1c1508'],
+  ['#4a3a5c', '#f6ead6'],
+  ['#8a5a34', '#f6ead6'],
+  ['#26343d', '#f6ead6'],
+  ['#6b6a3a', '#f6ead6'],
+]
+const SPINES_PER_ROW = 6
+
+function hash(text: string) {
+  let h = 0
+  for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) >>> 0
+  return h
+}
+
+function spineStyle(title: string): CSSProperties {
+  const h = hash(title)
+  const [background, color] = SPINE_COLORS[h % SPINE_COLORS.length]
+  return { '--c': background, '--t': color, '--h': `${80 + ((h >>> 4) % 21)}%` } as CSSProperties
+}
+
+function rows<T>(items: T[], size: number): T[][] {
+  const out: T[][] = []
+  for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size))
+  return out
 }
 
 export default function Shelf() {
@@ -55,20 +86,39 @@ export default function Shelf() {
           </div>
         )}
         {books && books.length > 0 && (
-          <ul className="book-list">
-            {books.map((book) => (
-              <li key={book.id}>
-                <Link to={`/livros/${book.id}`} className="book-row">
-                  <Cover url={book.cover_url} title={book.title} />
-                  <div className="book-info">
-                    <strong>{book.title}</strong>
-                    {book.authors.length > 0 && <span>{book.authors.join(', ')}</span>}
-                    <small>{noteCount(book.note_count)}</small>
+          <>
+            <p className="shelf-count">
+              {books.length === 1 ? '1 livro' : `${books.length} livros`} ·{' '}
+              {noteCount(books.reduce((sum, b) => sum + b.note_count, 0)).toLowerCase()}
+            </p>
+            <nav className="shelf" aria-label="Livros">
+              {rows(books, SPINES_PER_ROW).map((row, r) => (
+                <div key={r}>
+                  <div className="shelf-row">
+                    {row.map((book, i) => (
+                      <Link
+                        key={book.id}
+                        to={`/livros/${book.id}`}
+                        className={`spine ${r === 0 && i === 0 ? 'spine-current' : ''}`}
+                        style={spineStyle(book.title)}
+                        aria-label={`${book.title}, ${noteCount(book.note_count).toLowerCase()}`}
+                      >
+                        <span>{book.title}</span>
+                        <i aria-hidden="true" />
+                      </Link>
+                    ))}
                   </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                  <div className="plank" />
+                </div>
+              ))}
+            </nav>
+            <Link to={`/livros/${books[0].id}`} className="reading">
+              <small>Última leitura</small>
+              <strong>{books[0].title}</strong>
+              {books[0].authors.length > 0 && <span>{books[0].authors.join(', ')}</span>}
+              <span>{noteCount(books[0].note_count).toLowerCase()}</span>
+            </Link>
+          </>
         )}
         <div className="shelf-actions">
           {books && books.length > 0 && (

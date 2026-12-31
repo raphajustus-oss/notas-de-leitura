@@ -100,6 +100,9 @@ export default function BookPage() {
             <small>{[book.publisher, book.year].filter(Boolean).join(' · ')}</small>
           </div>
         </section>
+        <div className="ornament" aria-hidden="true">
+          ❦
+        </div>
 
         {(types.length > 1 || tags.length > 0) && (
           <div className="filters">
@@ -152,22 +155,20 @@ export default function BookPage() {
         <ul className="note-list">
           {visible.map((note) => (
             <li key={note.id} className={`note note-${note.type}`}>
-              {note.photo_path && <NotePhoto path={note.photo_path} />}
-              {note.content && <p className="note-content">{note.content}</p>}
-              {note.comment && <p className="note-comment">{note.comment}</p>}
-              <div className="note-meta">
-                <span>
-                  {[note.type === 'thought' ? 'Pensamento' : note.type === 'photo' ? 'Foto' : null, position(note)]
-                    .filter(Boolean)
-                    .join(' · ')}
-                </span>
-                <span className="note-tags">{note.tags.map((t) => t.name).join(' · ')}</span>
-                <Link to={`/notas/${note.id}/editar`} className="link-button">
-                  Editar
-                </Link>
-                <button type="button" className="link-button" onClick={() => removeNote(note)}>
-                  Excluir
-                </button>
+              <div className="note-pg">{position(note)}</div>
+              <div className="note-body">
+                {note.photo_path && <NotePhoto path={note.photo_path} />}
+                {note.content && <p className="note-content">{note.content}</p>}
+                {note.comment && <p className="note-comment">{note.comment}</p>}
+                <div className="note-meta">
+                  <span className="note-tags">{note.tags.map((t) => t.name).join(' · ')}</span>
+                  <Link to={`/notas/${note.id}/editar`} className="link-button">
+                    Editar
+                  </Link>
+                  <button type="button" className="link-button" onClick={() => removeNote(note)}>
+                    Excluir
+                  </button>
+                </div>
               </div>
             </li>
           ))}

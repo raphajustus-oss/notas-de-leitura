@@ -1,0 +1,417 @@
+/* Visual "Marginália": o app como página de livro, com a estante em lombadas.
+   Este arquivo é carregado por último e redefine a aparência das telas. */
+
+:root {
+  --bg: #f7f1e3;
+  --surface: #fdf9ee;
+  --text: #2b2118;
+  --muted: #7d6c57;
+  --line: #d9ccb2;
+  --accent: #a9342a;
+  --accent-text: #fdf6e8;
+  --danger: #a9342a;
+  --radius: 6px;
+  --wood-a: #7a5636;
+  --wood-b: #4a321d;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  font-size: 17px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1814;
+    --surface: #26211b;
+    --text: #ece2cf;
+    --muted: #a8977c;
+    --line: #3b3228;
+    --accent: #e27a68;
+    --accent-text: #1c1814;
+    --danger: #e27a68;
+    --wood-a: #5b3f27;
+    --wood-b: #2f2013;
+  }
+}
+
+textarea,
+.book-info strong,
+.cover-empty,
+.login h1 {
+  font-family: inherit;
+}
+
+/* Cabeçalho: título corrente, como no alto de uma página */
+.header {
+  margin: 0 16px;
+  padding-left: 0;
+  padding-right: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.header h1 {
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+main {
+  padding-top: 16px;
+}
+
+/* Botões e campos */
+.button {
+  font-weight: 400;
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  font-size: 1.05rem;
+}
+
+.button-quiet,
+.link-button {
+  font-style: italic;
+  font-variant: normal;
+  letter-spacing: 0;
+  font-size: 1rem;
+}
+
+label,
+.field {
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  font-size: 0.9rem;
+}
+
+label input,
+label select {
+  font-variant: normal;
+  letter-spacing: 0;
+}
+
+.segmented,
+.segmented button {
+  border-radius: var(--radius);
+}
+
+.segmented button {
+  font-weight: 400;
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+}
+
+.chip {
+  border-radius: 3px;
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+}
+
+.hint {
+  margin: -6px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+/* Estante em lombadas */
+.shelf-count {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.78rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  text-align: center;
+}
+
+.shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.shelf-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 250px;
+  padding: 0 8px;
+}
+
+.spine {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 62px;
+  height: var(--h);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 0;
+  border-radius: 3px 3px 0 0;
+  background: var(--c);
+  color: var(--t);
+  text-decoration: none;
+  box-shadow:
+    inset -6px 0 10px rgb(0 0 0 / 0.28),
+    inset 3px 0 4px rgb(255 255 255 / 0.14);
+}
+
+.spine::before,
+.spine::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: currentColor;
+  opacity: 0.4;
+}
+
+.spine::before {
+  top: 14px;
+}
+
+.spine::after {
+  bottom: 14px;
+}
+
+.spine span {
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  max-height: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.78rem;
+  letter-spacing: 0.04em;
+}
+
+/* Fita de marcador no livro usado por último */
+.spine-current i {
+  position: absolute;
+  top: -7px;
+  right: 6px;
+  width: 9px;
+  height: 30px;
+  background: #e0b04a;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%);
+}
+
+.plank {
+  height: 12px;
+  border-radius: 2px;
+  background: linear-gradient(var(--wood-a), var(--wood-b));
+  box-shadow: 0 9px 12px rgb(0 0 0 / 0.2);
+}
+
+/* Livro aberto: a última leitura */
+.reading {
+  position: relative;
+  display: block;
+  margin-top: 6px;
+  padding: 18px 56px 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgb(0 0 0 / 0.08);
+}
+
+.reading::before {
+  content: '';
+  position: absolute;
+  top: -5px;
+  right: 22px;
+  width: 20px;
+  height: 54px;
+  background: var(--accent);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+}
+
+.reading small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.reading strong {
+  display: block;
+  margin-top: 6px;
+  font-size: 1.35rem;
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.reading span {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+}
+
+/* Página do livro */
+.book-head {
+  padding: 0;
+  border: 0;
+  background: none;
+  align-items: flex-start;
+}
+
+.book-head .book-info strong {
+  font-size: 1.7rem;
+  font-weight: 400;
+  font-style: italic;
+  line-height: 1.15;
+}
+
+.book-head .book-info span {
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+  font-size: 1rem;
+}
+
+.ornament {
+  color: var(--accent);
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.book-row {
+  border-radius: 3px;
+}
+
+/* Livro sem capa: encadernação lisa, igual nos temas claro e escuro */
+.cover-empty {
+  background: #7a2e2e;
+  color: #f6ead6;
+}
+
+/* Notas: texto impresso com a página na margem; o que é seu entra a lápis vermelho */
+.note-list {
+  gap: 26px;
+}
+
+.note {
+  display: grid;
+  grid-template-columns: 46px 1fr;
+  column-gap: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+.note-pg {
+  padding-top: 0.42rem;
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-style: italic;
+  line-height: 1.25;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.note-body {
+  min-width: 0;
+}
+
+.note-quote .note-content,
+.search-hit.note-quote .note-content {
+  padding-left: 0;
+  border-left: 0;
+  font-family: inherit;
+  font-size: 1.1rem;
+  line-height: 1.55;
+  hyphens: auto;
+}
+
+.note-quote .note-content::first-letter {
+  float: left;
+  padding: 0.28rem 0.4rem 0 0;
+  color: var(--accent);
+  font-size: 2.9rem;
+  line-height: 0.8;
+}
+
+.note-comment,
+.note-thought .note-content {
+  color: var(--accent);
+  font-size: 1rem;
+  font-style: italic;
+  line-height: 1.4;
+}
+
+.note-comment::before,
+.note-thought .note-content::before {
+  content: '— ';
+}
+
+.note-meta {
+  flex-wrap: wrap;
+  row-gap: 0;
+  font-size: 0.78rem;
+}
+
+.note-tags {
+  color: var(--muted);
+  font-variant: small-caps;
+  letter-spacing: 0.1em;
+}
+
+.note-meta .link-button {
+  font-size: 0.82rem;
+}
+
+.note-photo {
+  border-radius: 2px;
+  border: 1px solid var(--line);
+}
+
+/* Busca */
+.search-book strong {
+  font-family: inherit;
+  font-style: italic;
+  font-weight: 400;
+  font-size: 1.2rem;
+}
+
+.search-book span {
+  font-variant: small-caps;
+  letter-spacing: 0.06em;
+}
+
+.search-hit {
+  padding: 0 0 12px 14px;
+  border: 0;
+  border-left: 2px solid var(--line);
+  border-radius: 0;
+  background: none;
+}
+
+.search-hit .note-content::first-letter {
+  float: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+mark {
+  background: none;
+  text-decoration: underline;
+  text-decoration-color: var(--accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+
+/* Login */
+.login h1 {
+  font-size: 2.2rem;
+  font-weight: 400;
+  font-style: italic;
+}
