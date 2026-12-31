@@ -70,6 +70,11 @@ interface GbItem {
   }
 }
 
+// Chave do Google Books (opcional). Sem ela o Google limita muito as consultas.
+// É uma chave de navegador: fica visível no app, por isso deve ser restrita, no Google Cloud,
+// ao endereço do app e à Books API. Vem da variável de build, nunca do repositório.
+const GOOGLE_BOOKS_KEY = (import.meta.env.VITE_GOOGLE_BOOKS_KEY as string | undefined)?.trim()
+
 async function searchGoogleBooks(query: string): Promise<NewBook[]> {
   const isbn = looksLikeIsbn(query)
   const params = new URLSearchParams({
@@ -77,6 +82,7 @@ async function searchGoogleBooks(query: string): Promise<NewBook[]> {
     maxResults: '10',
     printType: 'books',
   })
+  if (GOOGLE_BOOKS_KEY) params.set('key', GOOGLE_BOOKS_KEY)
   const data = (await getJson(`https://www.googleapis.com/books/v1/volumes?${params}`)) as {
     items?: GbItem[]
   }
