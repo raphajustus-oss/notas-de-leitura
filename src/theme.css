@@ -1,19 +1,21 @@
 /* Visual "Marginália": o app como página de livro, com a estante em lombadas.
-   Este arquivo é carregado por último e redefine a aparência das telas. */
+   Este arquivo é carregado por último e redefine a aparência das telas.
+   Letra: sem serifa do sistema na interface; com serifa, reta, só no texto de leitura. */
 
 :root {
   --bg: #f7f1e3;
   --surface: #fdf9ee;
   --text: #2b2118;
-  --muted: #7d6c57;
+  --muted: #6a5a47;
   --line: #d9ccb2;
   --accent: #a9342a;
   --accent-text: #fdf6e8;
   --danger: #a9342a;
-  --radius: 6px;
+  --radius: 8px;
   --wood-a: #7a5636;
   --wood-b: #4a321d;
-  font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, serif;
+  --serif: Charter, 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   font-size: 17px;
   color-scheme: light;
 }
@@ -24,7 +26,7 @@
   --bg: #1c1814;
   --surface: #26211b;
   --text: #ece2cf;
-  --muted: #a8977c;
+  --muted: #b3a58d;
   --line: #3b3228;
   --accent: #e27a68;
   --accent-text: #1c1814;
@@ -39,7 +41,7 @@
     --bg: #1c1814;
     --surface: #26211b;
     --text: #ece2cf;
-    --muted: #a8977c;
+    --muted: #b3a58d;
     --line: #3b3228;
     --accent: #e27a68;
     --accent-text: #1c1814;
@@ -50,14 +52,30 @@
   }
 }
 
-textarea,
-.book-info strong,
-.cover-empty,
-.login h1 {
-  font-family: inherit;
+/* Largura: até 720px, para aproveitar tablet e computador. */
+.app {
+  max-width: 720px;
 }
 
-/* Cabeçalho: título corrente, como no alto de uma página */
+.fab {
+  right: max(20px, calc((100vw - 720px) / 2 + 20px));
+}
+
+/* Títulos de livro com serifa, retos. */
+.book-info strong,
+.reading strong,
+.search-book strong,
+.login h1 {
+  font-family: var(--serif);
+  font-style: normal;
+  font-weight: 600;
+}
+
+.cover-empty {
+  font-family: var(--serif);
+}
+
+/* Cabeçalho */
 .header {
   margin: 0 16px;
   padding-left: 0;
@@ -67,11 +85,9 @@ textarea,
 
 .header h1 {
   font-family: inherit;
-  font-size: 0.78rem;
-  font-weight: 400;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--muted);
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text);
 }
 
 main {
@@ -80,31 +96,37 @@ main {
 
 /* Botões e campos */
 .button {
-  font-weight: 400;
-  font-variant: small-caps;
-  letter-spacing: 0.08em;
-  font-size: 1.05rem;
+  font-weight: 600;
+  font-size: 1rem;
 }
 
 .button-quiet,
 .link-button {
-  font-style: italic;
-  font-variant: normal;
-  letter-spacing: 0;
+  font-weight: 500;
   font-size: 1rem;
+}
+
+a.link-button {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
 }
 
 label,
 .field {
-  font-variant: small-caps;
-  letter-spacing: 0.08em;
   font-size: 0.9rem;
 }
 
-label input,
-label select {
-  font-variant: normal;
-  letter-spacing: 0;
+/* Sempre 16px ou mais: abaixo disso o iPhone dá zoom na tela ao tocar no campo. */
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+textarea {
+  line-height: 1.5;
 }
 
 .segmented,
@@ -113,15 +135,15 @@ label select {
 }
 
 .segmented button {
-  font-weight: 400;
-  font-variant: small-caps;
-  letter-spacing: 0.08em;
+  padding: 0 6px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 .chip {
-  border-radius: 3px;
-  font-variant: small-caps;
-  letter-spacing: 0.06em;
+  border-radius: 999px;
+  font-size: 0.9rem;
 }
 
 .scan-button {
@@ -137,22 +159,23 @@ label select {
   gap: 12px;
   margin-top: 8px;
   color: var(--muted);
-  font-variant: small-caps;
-  letter-spacing: 0.08em;
   font-size: 0.9rem;
 }
 
 .theme-choice .segmented {
   flex: 1;
+  min-width: 0;
+}
+
+.shelf-actions {
+  flex-wrap: wrap;
 }
 
 /* Estante em lombadas */
 .shelf-count {
   margin: 0;
   color: var(--muted);
-  font-size: 0.78rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: 0.9rem;
   text-align: center;
 }
 
@@ -215,8 +238,23 @@ label select {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
-  font-size: 0.78rem;
-  letter-spacing: 0.04em;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+@media (min-width: 600px) {
+  .shelf-row {
+    height: 290px;
+    gap: 6px;
+  }
+
+  .spine {
+    max-width: 88px;
+  }
+
+  .spine span {
+    font-size: 0.95rem;
+  }
 }
 
 /* Fita de marcador no livro usado por último */
@@ -244,7 +282,7 @@ label select {
   margin-top: 6px;
   padding: 18px 56px 18px 20px;
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: var(--radius);
   background: var(--surface);
   color: inherit;
   text-decoration: none;
@@ -265,26 +303,21 @@ label select {
 .reading small {
   display: block;
   color: var(--muted);
-  font-size: 0.72rem;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: 0.85rem;
 }
 
 .reading strong {
   display: block;
-  margin-top: 6px;
-  font-size: 1.35rem;
-  font-weight: 400;
-  font-style: italic;
-  line-height: 1.2;
+  margin-top: 4px;
+  font-size: 1.3rem;
+  line-height: 1.25;
 }
 
 .reading span {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-variant: small-caps;
-  letter-spacing: 0.06em;
+  font-size: 0.95rem;
 }
 
 /* Página do livro */
@@ -296,26 +329,16 @@ label select {
 }
 
 .book-head .book-info strong {
-  font-size: 1.7rem;
-  font-weight: 400;
-  font-style: italic;
-  line-height: 1.15;
+  font-size: 1.5rem;
+  line-height: 1.2;
 }
 
 .book-head .book-info span {
-  font-variant: small-caps;
-  letter-spacing: 0.06em;
   font-size: 1rem;
 }
 
-.ornament {
-  color: var(--accent);
-  font-size: 1.1rem;
-  text-align: center;
-}
-
 .book-row {
-  border-radius: 3px;
+  border-radius: var(--radius);
 }
 
 /* Livro sem capa: encadernação lisa, igual nos temas claro e escuro */
@@ -324,15 +347,15 @@ label select {
   color: #f6ead6;
 }
 
-/* Notas: texto impresso com a página na margem; o que é seu entra a lápis vermelho */
+/* Notas: o trecho com serifa e a página na margem; o que é seu entra em vermelho */
 .note-list {
   gap: 26px;
 }
 
 .note {
   display: grid;
-  grid-template-columns: 46px 1fr;
-  column-gap: 12px;
+  grid-template-columns: 64px 1fr;
+  column-gap: 14px;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -340,13 +363,13 @@ label select {
 }
 
 .note-pg {
-  padding-top: 0.42rem;
+  padding-top: 0.3rem;
   color: var(--accent);
-  font-size: 0.78rem;
-  font-style: italic;
-  line-height: 1.25;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1.3;
   text-align: right;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
 
 .note-body {
@@ -357,26 +380,16 @@ label select {
 .search-hit.note-quote .note-content {
   padding-left: 0;
   border-left: 0;
-  font-family: inherit;
-  font-size: 1.1rem;
-  line-height: 1.55;
-  hyphens: auto;
-}
-
-.note-quote .note-content::first-letter {
-  float: left;
-  padding: 0.28rem 0.4rem 0 0;
-  color: var(--accent);
-  font-size: 2.9rem;
-  line-height: 0.8;
+  font-family: var(--serif);
+  font-size: 1.12rem;
+  line-height: 1.6;
 }
 
 .note-comment,
 .note-thought .note-content {
   color: var(--accent);
   font-size: 1rem;
-  font-style: italic;
-  line-height: 1.4;
+  line-height: 1.5;
 }
 
 .note-comment::before,
@@ -387,17 +400,15 @@ label select {
 .note-meta {
   flex-wrap: wrap;
   row-gap: 0;
-  font-size: 0.78rem;
+  font-size: 0.85rem;
 }
 
 .note-tags {
   color: var(--muted);
-  font-variant: small-caps;
-  letter-spacing: 0.1em;
 }
 
 .note-meta .link-button {
-  font-size: 0.82rem;
+  font-size: 0.9rem;
 }
 
 .note-photo {
@@ -405,17 +416,30 @@ label select {
   border: 1px solid var(--line);
 }
 
+/* No celular, a página fica acima do trecho e o texto ganha a largura toda;
+   a página na margem fica para telas largas. */
+@media (max-width: 599px) {
+  .note {
+    grid-template-columns: 1fr;
+  }
+
+  .note-pg {
+    padding-top: 0;
+    text-align: left;
+  }
+
+  .note-pg:empty {
+    display: none;
+  }
+}
+
 /* Busca */
 .search-book strong {
-  font-family: inherit;
-  font-style: italic;
-  font-weight: 400;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
 }
 
 .search-book span {
-  font-variant: small-caps;
-  letter-spacing: 0.06em;
+  font-size: 0.9rem;
 }
 
 .search-hit {
@@ -424,14 +448,6 @@ label select {
   border-left: 2px solid var(--line);
   border-radius: 0;
   background: none;
-}
-
-.search-hit .note-content::first-letter {
-  float: none;
-  padding: 0;
-  color: inherit;
-  font-size: inherit;
-  line-height: inherit;
 }
 
 mark {
@@ -444,7 +460,5 @@ mark {
 
 /* Login */
 .login h1 {
-  font-size: 2.2rem;
-  font-weight: 400;
-  font-style: italic;
+  font-size: 2rem;
 }

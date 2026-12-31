@@ -3,8 +3,7 @@
   display: flex;
   justify-content: center;
   gap: 28px;
-  font-variant: small-caps;
-  letter-spacing: 0.12em;
+  font-weight: 600;
 }
 
 .book-tabs a,
@@ -33,15 +32,13 @@
 .word-entry {
   margin: 0;
   font-size: 1.05rem;
-  line-height: 1.5;
+  line-height: 1.55;
 }
 
 .word-entry strong {
   margin-right: 0.35em;
   color: var(--accent);
-  font-size: 1.2rem;
-  font-style: italic;
-  font-weight: 400;
+  font-weight: 700;
 }
 
 .word-context {
@@ -49,7 +46,7 @@
   padding-left: 12px;
   border-left: 2px solid var(--line);
   color: var(--muted);
-  font-style: italic;
+  font-family: var(--serif);
 }
 
 .word .note-meta {
@@ -59,7 +56,7 @@
 .word-form {
   padding: 16px;
   border: 1px solid var(--line);
-  border-radius: 3px;
+  border-radius: var(--radius);
   background: var(--surface);
 }
 
@@ -77,10 +74,8 @@
 .search-words h2 {
   margin: 0;
   color: var(--muted);
-  font-size: 0.78rem;
-  font-weight: 400;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
+  font-size: 0.9rem;
+  font-weight: 600;
 }
 
 .search-words a {

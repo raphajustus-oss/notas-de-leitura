@@ -16,7 +16,10 @@ function NewNoteButton() {
   const location = useLocation()
   const bookMatch = useMatch('/livros/:id')
   // As telas de nota e de palavras têm o próprio botão de salvar ou criar.
-  if (location.pathname.startsWith('/notas/') || location.pathname.endsWith('/palavras')) return null
+  // O mesmo vale para os formulários de livro, onde o botão cobriria o de salvar.
+  const { pathname } = location
+  if (pathname.startsWith('/notas/') || pathname.endsWith('/palavras')) return null
+  if (pathname === '/livros/novo' || pathname.endsWith('/editar')) return null
   // Dentro de um livro, a nova nota já abre com ele selecionado.
   const bookId = bookMatch && bookMatch.params.id !== 'novo' ? bookMatch.params.id : null
   const to = bookId ? `/notas/nova?livro=${bookId}` : '/notas/nova'

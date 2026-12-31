@@ -7,15 +7,14 @@
 
 .goal-line {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
 
 .goal-line strong {
-  font-size: 1.15rem;
-  font-style: italic;
-  font-weight: 400;
+  font-size: 1.1rem;
+  font-weight: 600;
 }
 
 .goal-bar {
@@ -35,9 +34,7 @@
 .goal-pace {
   margin: 0;
   color: var(--muted);
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  font-variant: small-caps;
+  font-size: 0.9rem;
 }
 
 .goal-form {
@@ -82,10 +79,15 @@
   gap: 12px;
   flex-wrap: wrap;
   color: var(--muted);
-  font-style: italic;
+}
+
+.finished label {
+  flex-direction: row;
+  font-size: 1rem;
 }
 
 .finished input[type='date'] {
   width: auto;
-  padding: 6px 10px;
+  min-height: 40px;
+  padding: 4px 10px;
 }
