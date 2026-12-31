@@ -1,11 +1,14 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { Link } from 'react-router-dom'
 import Header from '../components/Header'
+import ReadingGoal from '../components/ReadingGoal'
 import { store, type BookWithStats } from '../data'
 import { downloadBackup } from '../data/backup'
+import { getReading, type Reading } from '../data/goal'
 import { supabase } from '../lib/supabase'
 import { getTheme, setTheme, type Theme } from '../lib/theme'
 import '../theme.css'
+import '../goal.css'
 
 function noteCount(n: number) {
   if (n === 0) return 'Sem notas'
@@ -54,12 +57,23 @@ export default function Shelf() {
   const [failed, setFailed] = useState(false)
   const [theme, setThemeChoice] = useState(getTheme)
 
+  // null: ainda carregando, ou a meta não está disponível; a estante funciona sem ela.
+  const [reading, setReading] = useState<Reading | null>(null)
+  const [year] = useState(() => new Date().getFullYear())
+
+  const loadReading = useCallback(() => {
+    getReading(year)
+      .then(setReading)
+      .catch(() => setReading(null))
+  }, [year])
+
   useEffect(() => {
     store
       .listBooks()
       .then(setBooks)
       .catch(() => setFailed(true))
-  }, [])
+    loadReading()
+  }, [loadReading])
 
   return (
     <>
@@ -95,6 +109,7 @@ export default function Shelf() {
         )}
         {books && books.length > 0 && (
           <>
+            {reading && <ReadingGoal year={year} reading={reading} onChange={loadReading} />}
             <p className="shelf-count">
               {books.length === 1 ? '1 livro' : `${books.length} livros`} ·{' '}
               {noteCount(books.reduce((sum, b) => sum + b.note_count, 0)).toLowerCase()}
@@ -107,12 +122,13 @@ export default function Shelf() {
                       <Link
                         key={book.id}
                         to={`/livros/${book.id}`}
-                        className={`spine ${r === 0 && i === 0 ? 'spine-current' : ''}`}
+                        className={`spine ${r === 0 && i === 0 ? 'spine-current' : ''} ${reading?.finished.has(book.id) ? 'spine-read' : ''}`}
                         style={spineStyle(book.title)}
-                        aria-label={`${book.title}, ${noteCount(book.note_count).toLowerCase()}`}
+                        aria-label={`${book.title}, ${noteCount(book.note_count).toLowerCase()}${reading?.finished.has(book.id) ? ', lido' : ''}`}
                       >
                         <span>{book.title}</span>
                         <i aria-hidden="true" />
+                        <b aria-hidden="true" />
                       </Link>
                     ))}
                   </div>

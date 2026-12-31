@@ -1,3 +1,4 @@
+import { getReading } from './goal'
 import { store } from './index'
 import { listWords } from './words'
 
@@ -7,11 +8,16 @@ export async function downloadBackup(): Promise<void> {
   const books = await store.listBooks()
   // Se o glossário não puder ser lido, o backup sai mesmo assim, sem as palavras.
   const words = await listWords().catch(() => [])
+  // O mesmo vale para as datas de término dos livros.
+  const finished = await getReading(new Date().getFullYear())
+    .then((reading) => reading.finished)
+    .catch(() => new Map<string, string>())
   const data = {
     exported_at: new Date().toISOString(),
     books: await Promise.all(
       books.map(async ({ note_count: _count, last_used_at: _used, ...book }) => ({
         ...book,
+        finished_on: finished.get(book.id) ?? null,
         notes: (await store.listNotes(book.id)).map(({ tags, ...note }) => ({
           ...note,
           tags: tags.map((t) => t.name),
