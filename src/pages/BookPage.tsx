@@ -1,0 +1,166 @@
+import { useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import Cover from '../components/Cover'
+import Header from '../components/Header'
+import { store, type Book, type NoteType, type NoteWithTags } from '../data'
+
+const TYPE_LABEL: Record<NoteType, string> = {
+  quote: 'Citações',
+  thought: 'Pensamentos',
+  photo: 'Fotos',
+}
+
+function position(note: NoteWithTags): string | null {
+  if (note.page != null) return `p. ${note.page}`
+  if (note.location) return `posição ${note.location}`
+  return null
+}
+
+export default function BookPage() {
+  const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const [book, setBook] = useState<Book | null | undefined>(undefined)
+  const [notes, setNotes] = useState<NoteWithTags[]>([])
+  const [typeFilter, setTypeFilter] = useState<NoteType | null>(null)
+  const [tagFilter, setTagFilter] = useState<string | null>(null)
+
+  const reload = useCallback(() => {
+    store.getBook(id).then(setBook)
+    store.listNotes(id).then(setNotes)
+  }, [id])
+
+  useEffect(reload, [reload])
+
+  if (book === undefined) return null
+
+  if (book === null) {
+    return (
+      <>
+        <Header title="Livro" back />
+        <main>
+          <div className="empty">
+            <p>Este livro não está na estante.</p>
+            <Link to="/" className="button">
+              Voltar para a estante
+            </Link>
+          </div>
+        </main>
+      </>
+    )
+  }
+
+  const types = [...new Set(notes.map((n) => n.type))]
+  const tags = [...new Map(notes.flatMap((n) => n.tags).map((t) => [t.id, t])).values()].sort(
+    (a, b) => a.name.localeCompare(b.name, 'pt'),
+  )
+  const visible = notes.filter(
+    (n) =>
+      (!typeFilter || n.type === typeFilter) &&
+      (!tagFilter || n.tags.some((t) => t.id === tagFilter)),
+  )
+
+  async function removeNote(note: NoteWithTags) {
+    if (!confirm('Excluir esta nota?')) return
+    await store.deleteNote(note.id)
+    reload()
+  }
+
+  async function removeBook() {
+    const warning =
+      notes.length > 0
+        ? `Excluir "${book!.title}" e as ${notes.length} nota(s) dele?`
+        : `Excluir "${book!.title}"?`
+    if (!confirm(warning)) return
+    await store.deleteBook(book!.id)
+    navigate('/', { replace: true })
+  }
+
+  return (
+    <>
+      <Header title="Livro" back />
+      <main>
+        <section className="book-head">
+          <Cover url={book.cover_url} title={book.title} />
+          <div className="book-info">
+            <strong>{book.title}</strong>
+            {book.subtitle && <span>{book.subtitle}</span>}
+            {book.authors.length > 0 && <span>{book.authors.join(', ')}</span>}
+            <small>{[book.publisher, book.year].filter(Boolean).join(' · ')}</small>
+          </div>
+        </section>
+
+        {(types.length > 1 || tags.length > 0) && (
+          <div className="filters">
+            {types.length > 1 && (
+              <div className="chips" aria-label="Filtrar por tipo">
+                {types.map((t) => (
+                  <button
+                    type="button"
+                    key={t}
+                    className={`chip ${typeFilter === t ? 'chip-on' : ''}`}
+                    aria-pressed={typeFilter === t}
+                    onClick={() => setTypeFilter(typeFilter === t ? null : t)}
+                  >
+                    {TYPE_LABEL[t]}
+                  </button>
+                ))}
+              </div>
+            )}
+            {tags.length > 0 && (
+              <div className="chips" aria-label="Filtrar por tag">
+                {tags.map((t) => (
+                  <button
+                    type="button"
+                    key={t.id}
+                    className={`chip ${tagFilter === t.id ? 'chip-on' : ''}`}
+                    aria-pressed={tagFilter === t.id}
+                    onClick={() => setTagFilter(tagFilter === t.id ? null : t.id)}
+                  >
+                    {t.name}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
+        {notes.length === 0 && (
+          <div className="empty">
+            <p>Nenhuma nota neste livro ainda.</p>
+            <Link to={`/notas/nova?livro=${book.id}`} className="button button-primary">
+              Criar a primeira nota
+            </Link>
+          </div>
+        )}
+
+        {notes.length > 0 && visible.length === 0 && (
+          <p className="notice">Nenhuma nota com esses filtros.</p>
+        )}
+
+        <ul className="note-list">
+          {visible.map((note) => (
+            <li key={note.id} className={`note note-${note.type}`}>
+              <p className="note-content">{note.content}</p>
+              {note.comment && <p className="note-comment">{note.comment}</p>}
+              <div className="note-meta">
+                <span>
+                  {[note.type === 'thought' ? 'Pensamento' : null, position(note)]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </span>
+                <span className="note-tags">{note.tags.map((t) => t.name).join(' · ')}</span>
+                <button type="button" className="link-button" onClick={() => removeNote(note)}>
+                  Excluir
+                </button>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <button type="button" className="link-button danger" onClick={removeBook}>
+          Excluir livro
+        </button>
+      </main>
+    </>
+  )
+}
