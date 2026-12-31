@@ -7,6 +7,7 @@ import BookPage from './pages/BookPage'
 import EditBook from './pages/EditBook'
 import Login from './pages/Login'
 import NewNote from './pages/NewNote'
+import Search from './pages/Search'
 import Shelf from './pages/Shelf'
 
 function NewNoteButton() {
@@ -59,6 +60,7 @@ export default function App() {
         <Route path="/livros/:id" element={<BookPage />} />
         <Route path="/livros/:id/editar" element={<EditBook />} />
         <Route path="/notas/nova" element={<NewNote />} />
+        <Route path="/busca" element={<Search />} />
         <Route path="*" element={<Shelf />} />
       </Routes>
       <NewNoteButton />
