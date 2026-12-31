@@ -22,3 +22,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Ícones gerados no build a partir de public/icon.svg
+public/icons
